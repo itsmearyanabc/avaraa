@@ -1,0 +1,62 @@
+{
+ "ambassador": {
+  "id": "ambassador",
+  "width": 666,
+  "height": 465,
+  "title": "1996 Hindustan Ambassador.jpg",
+  "author": "Calreyn88",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:1996_Hindustan_Ambassador.jpg"
+ },
+ "vespa": {
+  "id": "vespa",
+  "width": 666,
+  "height": 470,
+  "title": "Vespa PX.jpg",
+  "author": "Vujàdé",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vespa_PX.jpg"
+ },
+ "coconut": {
+  "id": "coconut",
+  "width": 599,
+  "height": 666,
+  "title": "Coconut Drink, Pangandaran.JPG",
+  "author": "Crisco 1492",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coconut_Drink,_Pangandaran.JPG"
+ },
+ "train": {
+  "id": "train",
+  "width": 542,
+  "height": 666,
+  "title": "Darjeeling Himalayan Railway,toy train (9).jpg",
+  "author": "Syed Sajidul Islam",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Darjeeling_Himalayan_Railway,toy_train_(9).jpg"
+ },
+ "puri": {
+  "id": "puri",
+  "width": 638,
+  "height": 666,
+  "title": "Chhole Bhature served at a traditional eatery in Rishikesh, India.jpg",
+  "author": "The open draft",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chhole_Bhature_served_at_a_traditional_eatery_in_Rishikesh,_India.jpg"
+ },
+ "huts": {
+  "id": "huts",
+  "width": 666,
+  "height": 190,
+  "title": "Agonda - panoramio (1).jpg",
+  "author": "darkobajic",
+  "licence": "CC BY 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/File:Agonda_-_panoramio_(1).jpg"
+ }
+}

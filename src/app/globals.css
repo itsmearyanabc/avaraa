@@ -1,0 +1,207 @@
+@import "tailwindcss";
+@import "../styles/paper.css";
+@import "../styles/motion.css";
+
+/* Brand colours are sampled from the official logo artwork (see DESIGN_SYSTEM.md). */
+@theme {
+  --color-teal: #014046;
+  --color-teal-deep: #012e33;
+  --color-lime: #ccfb48;
+  --color-ivory: #fef5d3;
+  --color-paper: #fffdf3;
+  --color-ocean: #43d9c5;
+  --color-ocean-deep: #0a6f6c;
+  --color-sunset: #ff7248;
+  --color-sunset-deep: #b93a14;
+  --color-sun: #ffd65a;
+  --color-sand: #f3e5c8;
+  --color-sky: #cdedf6;
+  --color-ink: #172b2a;
+  --color-ink-soft: #48605e;
+  --color-line: #d9cda6;
+
+  --font-display: var(--font-bagel), "DM Sans", system-ui, sans-serif;
+  --font-sans: var(--font-dm), var(--font-hind), system-ui, sans-serif;
+  --font-hand: var(--font-kalam), "Comic Sans MS", cursive;
+
+  --breakpoint-xs: 26rem;
+  --breakpoint-3xl: 112rem;
+  --ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 6rem;
+}
+body {
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+}
+main {
+  flex: 1;
+}
+::selection {
+  background: var(--color-lime);
+  color: var(--color-teal);
+}
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+button,
+[role="button"],
+summary,
+select {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-teal);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+/* Headings and messages that code moves focus to, so screen readers announce them. Nobody can operate them, so no ring. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+.on-dark :focus-visible,
+.on-dark:focus-visible {
+  outline-color: var(--color-lime);
+}
+.on-light :focus-visible {
+  outline-color: var(--color-teal);
+}
+/* Text areas written straight onto a sheet hand their focus ring to the sheet. */
+[data-inset]:focus-visible {
+  outline: none;
+}
+.sheet:has([data-inset]:focus-visible) {
+  outline: 3px solid var(--color-teal);
+  outline-offset: 3px;
+}
+
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.125rem, 4vw, 3rem);
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.012em;
+  }
+  .h-xl {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.014em;
+    font-size: clamp(2.5rem, 6.2vw, 5.25rem);
+  }
+  .h-lg {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+  }
+  .h-md {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.1;
+    font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+  }
+  .h-sm {
+    font-weight: 700;
+    font-size: 1.125rem;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  .hand {
+    font-family: var(--font-hand);
+    line-height: 1.35;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--color-ocean);
+    transition: text-decoration-color 0.15s;
+  }
+  .link:hover {
+    text-decoration-color: var(--color-sunset);
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Printing a trip gives a clean itinerary: no navigation, no texture, no shadows. */
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+  html {
+    font-size: 11.5px;
+  }
+  body,
+  .grain,
+  .sheet {
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  .grain::before,
+  .grain::after,
+  .tape,
+  .edge {
+    display: none !important;
+  }
+  body > header,
+  body > footer {
+    display: none !important;
+  }
+  main section {
+    padding-block: 0.75rem !important;
+  }
+  /* Dark paper prints as white, so its light text has to turn dark. */
+  .on-dark,
+  .on-dark * {
+    color: var(--color-teal) !important;
+    border-color: var(--color-line) !important;
+  }
+  .ticket {
+    -webkit-mask: none !important;
+    mask: none !important;
+    border: 1px dashed var(--color-line);
+  }
+  a {
+    text-decoration: none !important;
+  }
+}

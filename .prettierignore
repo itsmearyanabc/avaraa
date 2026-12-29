@@ -1,0 +1,10 @@
+node_modules
+.next
+public
+test-results
+playwright-report
+*.generated.json
+package-lock.json
+# Rewritten by `next dev`
+AGENTS.md
+next-env.d.ts
