@@ -1,8 +1,10 @@
 "use client";
 import type { ReactNode } from "react";
+import { SyncNote, Unreachable } from "@/components/account/sync-note";
 import { ButtonLink } from "@/components/ui/button";
 import { Empty, Skeletons } from "@/components/ui/feedback";
 import { Tabs } from "@/components/ui/tabs";
+import { useArrival } from "@/hooks/use-account";
 import { useUrlState } from "@/hooks/use-url-state";
 import { stageOf } from "@/lib/trip-stage";
 import { useAvara } from "@/store";
@@ -36,13 +38,16 @@ export function MyTrips() {
   const [params, set, ready] = useUrlState(),
     hydrated = useAvara((s) => s.hydrated),
     trips = useAvara((s) => s.trips),
-    outings = useAvara((s) => s.outings);
-  if (!hydrated || !ready)
+    outings = useAvara((s) => s.outings),
+    arrival = useArrival();
+  const nothing = !trips.length && !outings.length;
+  if (!hydrated || !ready || (nothing && arrival === "coming"))
     return (
       <div className="wrap pt-24 pb-28">
         <Skeletons n={3} className="space-y-5" item="h-44" />
       </div>
     );
+  if (nothing && arrival === "failed") return <Unreachable what="your trips" />;
 
   const by = (s: Trip["status"]) => trips.filter((t) => stageOf(t) === s);
   const upcoming = by("upcoming").sort(soonest),
@@ -159,6 +164,7 @@ export function MyTrips() {
   };
   return (
     <div className="wrap pt-8 pb-24 lg:pt-10 lg:pb-32">
+      <SyncNote className="mb-6" />
       <Tabs
         label="Your trips"
         value={tab}

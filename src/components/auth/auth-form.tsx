@@ -5,40 +5,59 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import type { z } from "zod";
+import { Agree, Terms } from "@/components/account/agree";
+import { BringAlong } from "@/components/account/bring-along";
+import { Fault } from "@/components/account/fault";
+import { GoogleButton } from "@/components/account/google-button";
+import { PasswordField } from "@/components/account/password-field";
+import { SignOut } from "@/components/account/sign-out";
+import { Tick } from "@/components/account/tick";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field } from "@/components/ui/form";
+import { EDITION } from "@/data/legal";
 import { useMounted } from "@/hooks";
+import { useMe } from "@/hooks/use-account";
 import { useUrlState } from "@/hooks/use-url-state";
-import { uid } from "@/lib/format";
+import { nameFrom, plural, uid } from "@/lib/format";
 import { signInSchema, signUpSchema } from "@/lib/schemas";
 import { api } from "@/services";
-import { useAvara } from "@/store";
+import { useAvara, waitingIn } from "@/store";
 import type { User } from "@/types";
 
 type Values = z.infer<typeof signUpSchema>;
 /** Only ever send someone back to a page on this site. */
-const safePath = (p: string | null) => (p && /^\/(?![/\\])/.test(p) ? p : "/profile");
-const nameFrom = (email: string) => {
-  const n =
-    email
-      .split("@")[0]
-      .split(/[._\-+\d]/)
-      .find(Boolean) ?? "Traveller";
-  return n[0].toUpperCase() + n.slice(1);
-};
+const safePath = (p: string | null) =>
+  p && /^\/(?![/\\])/.test(p) ? p : api.auth.connected ? "/my-trips" : "/profile";
+
+/** Work that was cut off when a session ended. It waits for the person it belongs to. */
+function Unfinished() {
+  const name = useAvara((s) => s.account?.name),
+    n = useAvara(waitingIn);
+  if (!name || !n) return null;
+  return (
+    <p className="mb-6 border-l-4 border-sun bg-paper px-4 py-3">
+      {plural(n, "change")} {name} made here {n === 1 ? "hasn't" : "haven't"} reached the account yet. Sign in as {name}{" "}
+      to finish. Anyone else who signs in won&rsquo;t see {n === 1 ? "it" : "them"}.
+    </p>
+  );
+}
 
 export function AuthForm({ mode }: { mode: "in" | "up" }) {
   const up = mode === "up",
+    real = api.auth.connected,
     router = useRouter(),
     [params] = useUrlState(),
     next = safePath(params.get("next")),
     awake = useMounted(),
-    user = useAvara((s) => s.user),
+    user = useMe(),
+    closed = useAvara((s) => s.sync.state === "closed"),
     setUser = useAvara((s) => s.setUser),
+    join = useAvara((s) => s.join),
     toast = useAvara((s) => s.toast);
   const [offer, setOffer] = useState<{ user: User; message: string } | null>(null),
+    [half, setHalf] = useState<{ user: User; fault?: string } | null>(null),
+    [bring, setBring] = useState(true),
     [fault, setFault] = useState<string>(),
-    [show, setShow] = useState(false),
     panel = useRef<HTMLDivElement>(null);
   const {
     register,
@@ -53,10 +72,20 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
     if (offer) panel.current?.focus();
   }, [offer]);
 
-  const enter = (u: User) => {
-    setUser(u);
+  const greet = (u: User) => {
     toast(`Good to see you, ${u.name.split(" ")[0]}`);
     router.push(next);
+  };
+  const enter = (u: User, since: string) => {
+    join(u, since, bring);
+    greet(u);
+  };
+  /** Signed in. Their account is either open already, or it opens once they have agreed to the terms. */
+  const arrive = async (u: User, agreed = false) => {
+    const r = agreed ? await api.account.open(u.id, EDITION) : await api.account.opened(u.id);
+    if (r.ok && r.data) enter(u, r.data.since);
+    else if (r.ok || agreed) setHalf({ user: u, fault: r.ok ? undefined : r.message });
+    else setFault(r.message);
   };
   const submit = handleSubmit(async (v) => {
     setFault(undefined);
@@ -64,8 +93,8 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
       const r = up
         ? await api.auth.signUp({ name: v.name, email: v.email, password: v.password })
         : await api.auth.signIn(v.email, v.password);
-      resetField("password");
-      if (r.ok) enter(r.data);
+      if (r.ok || r.code === "not-connected") resetField("password");
+      if (r.ok) await arrive(r.data, up);
       else if (r.code === "not-connected")
         setOffer({
           message: r.message,
@@ -77,6 +106,17 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
     }
   });
 
+  if (user && closed)
+    return (
+      <Agree
+        user={user}
+        title="Set your account up again?"
+        lead="It isn't open any more, so nothing is being saved to it. If you open it again, what's in this browser goes back in."
+        stop="Not now"
+        onOpen={enter}
+        onStop={async () => router.push("/")}
+      />
+    );
   if (user)
     return (
       <div>
@@ -84,12 +124,33 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
           You&rsquo;re already signed in as <strong>{user.name}</strong>.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <ButtonLink href="/profile">See your profile</ButtonLink>
-          <Button look="paper" onClick={() => setUser(null)}>
-            Sign out
-          </Button>
+          <ButtonLink href={real ? "/my-trips" : "/profile"}>{real ? "See your trips" : "See your profile"}</ButtonLink>
+          <SignOut />
         </div>
       </div>
+    );
+  if (half)
+    return (
+      <Agree
+        user={half.user}
+        fault={half.fault}
+        title={`One last thing, ${half.user.name.split(" ")[0]}`}
+        lead={
+          <>
+            You&rsquo;re signing in as <strong className="[overflow-wrap:anywhere]">{half.user.email}</strong>. Your
+            account opens once you&rsquo;ve said yes to this.
+          </>
+        }
+        stop="Stop, and forget me"
+        onOpen={enter}
+        onStop={async () => {
+          const r = await api.account.abandon(half.user.id);
+          if (!r.ok) await api.auth.signOut();
+          setHalf(null);
+        }}
+      >
+        <BringAlong value={bring} onChange={setBring} />
+      </Agree>
     );
   if (offer)
     return (
@@ -101,7 +162,14 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
           stored.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button onClick={() => enter(offer.user)}>Use a demo profile</Button>
+          <Button
+            onClick={() => {
+              setUser(offer.user);
+              greet(offer.user);
+            }}
+          >
+            Use a demo profile
+          </Button>
           <Button look="paper" onClick={() => setOffer(null)}>
             Go back
           </Button>
@@ -109,96 +177,81 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
       </div>
     );
   return (
-    // Until scripts are running the button stays off and the method is POST, so a password can never end up in the address bar.
-    <form noValidate method="post" onSubmit={submit} className="space-y-5">
-      {up && (
-        <Field label="Name" error={errors.name?.message}>
-          {(p) => <input {...p} {...register("name")} autoComplete="name" className="field" />}
-        </Field>
+    <>
+      {real && (
+        <>
+          <Unfinished />
+          <GoogleButton onUser={arrive} onFault={setFault} />
+          <p className="my-6 flex items-center gap-4 text-ink-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+            or with your email
+          </p>
+        </>
       )}
-      <Field label="Email" error={errors.email?.message}>
-        {(p) => <input {...p} {...register("email")} type="email" autoComplete="email" className="field" />}
-      </Field>
-      <Field
-        label="Password"
-        hint={up ? "At least 10 characters. A short sentence works well." : undefined}
-        error={errors.password?.message}
-      >
-        {(p) => (
-          <div className="relative">
-            <input
-              {...p}
-              {...register("password")}
-              type={show ? "text" : "password"}
-              autoComplete={up ? "new-password" : "current-password"}
-              className="field pr-20"
-            />
-            <button
-              type="button"
-              onClick={() => setShow(!show)}
-              aria-pressed={show}
-              aria-label={show ? "Hide password" : "Show password"}
-              className="absolute inset-y-0 right-1 min-w-16 px-3 font-semibold text-teal"
-            >
-              {show ? "Hide" : "Show"}
-            </button>
-          </div>
+      {/* Until scripts are running the button stays off and the method is POST, so a password can never end up in the address bar. */}
+      <form noValidate method="post" onSubmit={submit} className="space-y-5">
+        {up && (
+          <Field label="Name" error={errors.name?.message}>
+            {(p) => <input {...p} {...register("name")} autoComplete="name" className="field" />}
+          </Field>
         )}
-      </Field>
-      {up && (
+        <Field label="Email" error={errors.email?.message}>
+          {(p) => <input {...p} {...register("email")} type="email" autoComplete="email" className="field" />}
+        </Field>
         <div>
-          <label className="flex cursor-pointer items-start gap-3.5">
-            <input
-              type="checkbox"
-              {...register("terms")}
-              aria-invalid={!!errors.terms}
-              aria-describedby={errors.terms ? "terms-e" : undefined}
-              className="mt-1 size-5 shrink-0 accent-teal"
-            />
-            <span>
-              I&rsquo;ve read the{" "}
-              <Link href="/terms" className="link font-semibold">
-                terms
-              </Link>{" "}
-              and the{" "}
-              <Link href="/privacy" className="link font-semibold">
-                privacy policy
-              </Link>
-              .
-            </span>
-          </label>
-          {errors.terms && (
-            <p id="terms-e" role="alert" className="mt-1.5 pl-8.5 text-[0.9375rem] font-medium text-sunset-deep">
-              {errors.terms.message}
-            </p>
+          <PasswordField
+            {...register("password")}
+            hint={up ? "At least 10 characters. A short sentence works well." : undefined}
+            error={errors.password?.message}
+            autoComplete={up ? "new-password" : "current-password"}
+          />
+          {real && !up && (
+            <Link href="/forgot-password" className="link mt-1 inline-flex min-h-11 items-center font-semibold">
+              Forgotten your password?
+            </Link>
           )}
         </div>
-      )}
-      {fault && (
-        <p role="alert" className="border-l-4 border-sunset bg-paper px-4 py-3 font-medium">
-          {fault}
-        </p>
-      )}
-      <Button type="submit" className="w-full" disabled={!awake || isSubmitting}>
-        {isSubmitting ? "One moment..." : up ? "Create an account" : "Sign in"}
-      </Button>
-      <p className="text-center">
-        {up ? (
-          <>
-            Been here before?{" "}
-            <Link href="/sign-in" className="link font-semibold">
-              Sign in
-            </Link>
-          </>
-        ) : (
-          <>
-            New here?{" "}
-            <Link href="/sign-up" className="link font-semibold">
-              Create an account
-            </Link>
-          </>
+        {up && (
+          <Tick {...register("terms")} error={errors.terms?.message}>
+            {real ? (
+              <Terms />
+            ) : (
+              <>
+                I&rsquo;ve read the{" "}
+                <Link href="/terms" className="link font-semibold">
+                  terms
+                </Link>{" "}
+                and the{" "}
+                <Link href="/privacy" className="link font-semibold">
+                  privacy policy
+                </Link>
+                .
+              </>
+            )}
+          </Tick>
         )}
-      </p>
-    </form>
+        {real && <BringAlong value={bring} onChange={setBring} />}
+        <Fault>{fault}</Fault>
+        <Button type="submit" className="w-full" disabled={!awake || isSubmitting}>
+          {isSubmitting ? "One moment..." : up ? "Create an account" : "Sign in"}
+        </Button>
+        <p className="text-center">
+          {up ? (
+            <>
+              Been here before?{" "}
+              <Link href="/sign-in" className="link font-semibold">
+                Sign in
+              </Link>
+            </>
+          ) : (
+            <>
+              New here?{" "}
+              <Link href="/sign-up" className="link font-semibold">
+                Create an account
+              </Link>
+            </>
+          )}
+        </p>
+      </form>
+    </>
   );
 }

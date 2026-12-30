@@ -1,9 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { HAS_ACCOUNTS } from "@/lib/accounts";
 import { tripHref } from "@/lib/site";
 import { useUsedBrowser } from "./fixture";
 import { ready, stored } from "./helpers";
 
+/* With accounts switched on, tests/accounts covers signing up and signing in instead. */
+const noAccounts = () => test.skip(HAS_ACCOUNTS, "Only for a build without accounts");
+
 test("signing up explains that accounts aren't connected and never keeps the password", async ({ page }) => {
+  noAccounts();
   await page.goto("/sign-up");
   await ready(page);
   await page.getByRole("button", { name: "Create an account" }).click();
@@ -22,6 +27,7 @@ test("signing up explains that accounts aren't connected and never keeps the pas
 });
 
 test("sign-in only ever returns to a page on this site", async ({ page }) => {
+  noAccounts();
   for (const next of ["//example.com", "https://example.com", "/\\example.com"]) {
     await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
     await ready(page);
@@ -101,13 +107,15 @@ test("help can be searched", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "No answer for that one" })).toBeVisible();
 });
 
+/* Nobody without an account is ever sent elsewhere. tests/accounts/outside.spec.ts has the short list for people with one. */
 test("nothing is requested from another company's server", async ({ page }) => {
   const outside: string[] = [];
   page.on("request", (r) => {
     const u = new URL(r.url());
     if (!["localhost", ""].includes(u.hostname) && !["data:", "blob:"].includes(u.protocol)) outside.push(r.url());
   });
-  for (const route of ["/", "/explore", "/plan?q=3 days in Goa", "/stays/coco-and-tide", "/sign-in"]) {
+  const routes = ["/", "/explore", "/plan?q=3 days in Goa", "/stays/coco-and-tide", "/my-trips", "/settings/account"];
+  for (const route of [...routes, "/sign-in", "/sign-up", "/forgot-password", "/email-link"]) {
     await page.goto(route);
     await ready(page);
     await page.waitForTimeout(700);

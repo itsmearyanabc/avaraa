@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { SyncNote, Unreachable } from "@/components/account/sync-note";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Empty, Skeletons } from "@/components/ui/feedback";
 import { Field } from "@/components/ui/form";
 import { destinationBySlug } from "@/data/destinations";
+import { useArrival } from "@/hooks/use-account";
 import { useUrlState } from "@/hooks/use-url-state";
 import { cx, listOf, plural } from "@/lib/format";
 import { useAvara } from "@/store";
@@ -101,16 +103,19 @@ export function Scrapbook() {
     collections = useAvara((s) => s.collections),
     drop = useAvara((s) => s.removeCollection),
     toast = useAvara((s) => s.toast),
+    arrival = useArrival(),
     [making, setMaking] = useState(false);
-  if (!hydrated || !ready)
+  if (!hydrated || !ready || (!saved.length && arrival === "coming"))
     return (
       <div className="wrap pt-20 pb-28">
         <Skeletons className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3" item="h-72" />
       </div>
     );
+  if (!saved.length && arrival === "failed") return <Unreachable what="your scrapbook" />;
   if (!saved.length)
     return (
       <div className="wrap pt-10 pb-28">
+        <SyncNote />
         <Empty
           art="suitcase"
           title="Nothing stuck in yet"
@@ -157,6 +162,7 @@ export function Scrapbook() {
   };
   return (
     <div className="wrap grid items-start gap-y-0 pt-8 pb-24 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pt-12 lg:pb-32">
+      <SyncNote className="mb-6 lg:col-span-2" />
       <nav
         aria-label="Collections"
         className="-mx-[clamp(1.125rem,4vw,3rem)] flex gap-1.5 overflow-x-auto px-[clamp(1.125rem,4vw,3rem)] pt-1 scrollbar-none lg:sticky lg:top-32 lg:mx-0 lg:mt-10 lg:flex-col lg:overflow-visible lg:px-0"

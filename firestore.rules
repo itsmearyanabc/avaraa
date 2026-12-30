@@ -1,0 +1,93 @@
+rules_version = '2';
+
+// Who may read and write what in an account. The site has no server of its own, so these rules are the only guard.
+//
+//   users/{uid}                     the account: when it was opened, and which terms were agreed to
+//   users/{uid}/trips/{trip}        one trip
+//   users/{uid}/shelf/saved         saved places, collections and outings
+//   users/{uid}/shelf/preferences   preferences, privacy switches and notification choices
+//   users/{uid}/consents/{record}   what was agreed to, and when. Written once, never edited
+//
+// People reach what is under their own id and nothing else. Anything not allowed below is refused.
+// Change this file together with src/services/firebase, then run the tests in tests/accounts.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      function mine() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function account() {
+        return /databases/$(database)/documents/users/$(uid);
+      }
+      function sent() {
+        return request.resource.data;
+      }
+
+      allow get: if mine();
+      // An account opens once, with the server's clock, and only together with a record of the terms agreed to.
+      allow create: if mine()
+        && sent().keys().hasOnly(['v', 'createdAt', 'terms'])
+        && sent().v == 1
+        && sent().createdAt == request.time
+        && sent().terms is string
+        && existsAfter(/databases/$(database)/documents/users/$(uid)/consents/$('terms-' + sent().terms));
+      allow delete: if mine();
+
+      match /trips/{trip} {
+        // Wide enough for any trip the app can make. The limits only stop one that has gone wrong.
+        function isTrip() {
+          return sent().keys().hasOnly(['v', 'id', 'title', 'from', 'destinations', 'startDate', 'travellers', 'type',
+              'budget', 'tier', 'days', 'notes', 'packed', 'status', 'shared', 'fromLink', 'provenance', 'createdAt',
+              'updatedAt'])
+            && sent().v == 1
+            && sent().id == trip
+            && sent().title is string && sent().title.size() <= 300
+            && sent().destinations is list && sent().destinations.size() > 0
+            && sent().days is list && sent().days.size() > 0 && sent().days.size() <= 366
+            && sent().notes is list && sent().notes.size() <= 1000
+            && sent().packed is list && sent().packed.size() <= 1000
+            && sent().status in ['draft', 'saved', 'upcoming', 'completed']
+            && sent().updatedAt is string;
+        }
+
+        allow read, delete: if mine();
+        // An account that has been deleted stays empty, even if another browser still holds a copy.
+        allow create, update: if mine() && exists(account()) && isTrip();
+      }
+
+      match /shelf/{name} {
+        function isSaved() {
+          return name == 'saved'
+            && sent().keys().hasOnly(['v', 'items', 'collections', 'outings'])
+            && sent().items is list && sent().items.size() <= 5000
+            && sent().collections is list && sent().collections.size() <= 500
+            && sent().outings is list && sent().outings.size() <= 2000;
+        }
+        function isPreferences() {
+          return name == 'preferences'
+            && sent().keys().hasOnly(['v', 'prefs', 'privacy', 'notifications'])
+            && sent().prefs is map
+            && sent().privacy is map
+            && sent().notifications is map;
+        }
+
+        allow read, delete: if mine();
+        allow create, update: if mine() && exists(account()) && sent().v == 1 && (isSaved() || isPreferences());
+      }
+
+      match /consents/{record} {
+        allow read: if mine();
+        allow create: if mine()
+          && existsAfter(account())
+          && sent().keys().hasOnly(['about', 'given', 'edition', 'at'])
+          && sent().about in ['terms', 'personalise', 'shareTripsByLink', 'agencyContact', 'analytics', 'location']
+          && sent().given is bool
+          && sent().edition is string && sent().edition.size() <= 40
+          && sent().at == request.time
+          && (sent().about != 'terms' || record == 'terms-' + sent().edition);
+        // A record outlives everything except the account itself.
+        allow delete: if mine() && !existsAfter(account());
+      }
+    }
+  }
+}

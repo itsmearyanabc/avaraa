@@ -21,6 +21,10 @@ const has = (q: string | undefined, ...t: string[]) => {
     .every((w) => text.includes(w) || (w.length > 3 && w.endsWith("s") && text.includes(w.slice(0, -1))));
 };
 const notConnected = (message: string) => ({ ok: false as const, code: "not-connected" as const, message });
+const noAccounts = async () => {
+  await wait(500);
+  return notConnected("Accounts aren't connected in this build, so nothing was sent.");
+};
 
 export const mockApi: AvaraApi = {
   destinations: {
@@ -163,15 +167,32 @@ export const mockApi: AvaraApi = {
     },
   },
   auth: {
-    async signIn() {
-      await wait(500);
-      return notConnected("Accounts aren't connected in this build, so nothing was sent.");
-    },
-    async signUp() {
-      await wait(500);
-      return notConnected("Accounts aren't connected in this build, so nothing was sent.");
-    },
+    connected: false,
+    prepare() {},
+    signIn: noAccounts,
+    signUp: noAccounts,
+    google: noAccounts,
+    current: noAccounts,
+    watch: () => () => {},
+    signOut: noAccounts,
+    rename: noAccounts,
+    sendReset: noAccounts,
+    readReset: noAccounts,
+    finishReset: noAccounts,
+    sendConfirmation: noAccounts,
+    confirmEmail: noAccounts,
   },
+  account: {
+    opened: noAccounts,
+    open: noAccounts,
+    details: noAccounts,
+    consents: noAccounts,
+    remove: noAccounts,
+    abandon: noAccounts,
+  },
+  trips: { list: noAccounts, update: noAccounts },
+  shelf: { get: noAccounts, update: noAccounts },
+  settings: { get: noAccounts, update: noAccounts },
   bookings: {
     async confirm() {
       await wait(700);

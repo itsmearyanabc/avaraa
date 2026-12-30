@@ -27,6 +27,7 @@
 # Firebase's own working files
 .firebase/
 firebase-debug*.log
+firestore-debug*.log
 
 # this machine only
 /.claude/

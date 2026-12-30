@@ -381,6 +381,43 @@ export interface NotificationSettings {
   safety: boolean;
 }
 
-/** Every service call resolves to this shape so screens handle failure the same way. */
+/** What someone keeps besides trips. */
+export interface Shelf {
+  items: SavedItem[];
+  collections: string[];
+  outings: Outing[];
+}
+/** How someone likes things, and what they allow. */
+export interface Settings {
+  prefs: Preferences;
+  privacy: PrivacySettings;
+  notifications: NotificationSettings;
+}
+export interface AccountDetails {
+  user: User;
+  /** They have shown the address is theirs, by following a link sent to it or by coming in with Google. */
+  confirmed: boolean;
+  /** How they can sign in. */
+  ways: ("password" | "google")[];
+}
+/** One answer, as it was recorded when it was given. */
+export interface ConsentRecord {
+  id: string;
+  about: "terms" | keyof PrivacySettings;
+  given: boolean;
+  /** Which edition of the terms and privacy policy was in force. */
+  edition: string;
+  at: string;
+}
+
+/**
+ * Every service call resolves to this shape so screens handle failure the same way.
+ * "busy" means the service asked us to come back later. "signed-out" means the session has ended.
+ */
 export type Result<T> =
-  { ok: true; data: T } | { ok: false; code: "not-connected" | "not-found" | "invalid" | "network"; message: string };
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      code: "not-connected" | "not-found" | "invalid" | "network" | "busy" | "signed-out";
+      message: string;
+    };

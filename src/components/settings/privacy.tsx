@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { Skeletons } from "@/components/ui/feedback";
 import { SwitchRow } from "@/components/ui/form";
+import { useMe } from "@/hooks/use-account";
+import { HAS_ACCOUNTS } from "@/lib/accounts";
 import { useAvara } from "@/store";
 import type { PrivacySettings } from "@/types";
 import { EraseButton } from "./general";
@@ -38,7 +40,8 @@ const ROWS: [keyof PrivacySettings, string, string][] = [
 export function PrivacyControls() {
   const hydrated = useAvara((s) => s.hydrated),
     privacy = useAvara((s) => s.privacy),
-    set = useAvara((s) => s.setPrivacy);
+    set = useAvara((s) => s.setPrivacy),
+    live = useMe()?.provenance === "live";
   if (!hydrated) return <Skeletons n={5} className="space-y-4" item="h-20" />;
   return (
     <div className="space-y-14">
@@ -56,10 +59,19 @@ export function PrivacyControls() {
         <h2 id="where" className="h-md text-teal">
           Where it all lives
         </h2>
-        <p className="mt-2">
-          In this browser, on this device. Trips, saved places, conversations and your profile sit in local storage and
-          are never uploaded. Clear your browser data and they go with it.
-        </p>
+        {live ? (
+          <p className="mt-2">
+            Trips, saved places, outings, your preferences and these switches are in your account, and in this browser
+            while you&rsquo;re signed in. Conversations, practice bookings and agency requests are only in this browser
+            and are never uploaded.
+          </p>
+        ) : (
+          <p className="mt-2">
+            In this browser, on this device. Trips, saved places, conversations and your profile sit in local storage
+            and are never uploaded{HAS_ACCOUNTS ? " unless you sign in to an account" : ""}. Clear your browser data and
+            they go with it.
+          </p>
+        )}
         <p className="mt-3">
           The full version is in the{" "}
           <Link href="/privacy" className="link font-semibold">

@@ -1,8 +1,10 @@
 import type {
+  AccountDetails,
   Agency,
   AvaraEvent,
   BookingDraft,
   City,
+  ConsentRecord,
   Destination,
   Interest,
   Mood,
@@ -13,6 +15,8 @@ import type {
   Quotation,
   QuoteRequest,
   Result,
+  Settings,
+  Shelf,
   Stay,
   Trip,
   User,
@@ -111,8 +115,59 @@ export interface AvaraApi {
     date(i: DatePlanInput): Promise<DatePlan>;
   };
   auth: {
+    /** False until accounts are switched on. Screens then offer a demo profile, and nothing below is called. */
+    connected: boolean;
+    /** Fetch the code that signing in needs, so the first tap is quick. Contacts nobody. */
+    prepare(): void;
     signIn(e: string, p: string): Promise<Result<User>>;
     signUp(i: { name: string; email: string; password: string }): Promise<Result<User>>;
+    /** Opens Google's own window. */
+    google(): Promise<Result<User>>;
+    /** Whoever is signed in on this browser, checked with the service. Null when the session is over. */
+    current(): Promise<Result<User | null>>;
+    /** Reports the person now, and again whenever that changes, here or in another tab. Returns a way to stop. */
+    watch(cb: (u: User | null) => void): () => void;
+    signOut(): Promise<Result<null>>;
+    rename(name: string): Promise<Result<User>>;
+    /** Succeeds for any address, so nobody can use it to find out who has an account. */
+    sendReset(email: string): Promise<Result<null>>;
+    /** The address a reset link was sent to. */
+    readReset(code: string): Promise<Result<string>>;
+    finishReset(code: string, password: string): Promise<Result<null>>;
+    sendConfirmation(): Promise<Result<null>>;
+    confirmEmail(code: string): Promise<Result<null>>;
+  };
+  /** `who` is the signed-in person's id. Naming them in every call means one person's things can never land in another's account. */
+  account: {
+    /** When the account was opened. Null for someone who has signed in but not agreed to the terms yet. */
+    opened(who: string): Promise<Result<{ since: string } | null>>;
+    /** Opens it, and records in the same step that these terms were agreed to. */
+    open(who: string, edition: string): Promise<Result<{ since: string }>>;
+    details(who: string): Promise<Result<AccountDetails>>;
+    consents(who: string): Promise<Result<ConsentRecord[]>>;
+    /** Deletes everything in the account, then the sign-in itself. If it is cut off it can be run again. */
+    remove(who: string, password?: string): Promise<Result<null>>;
+    /** For someone who signed in but stopped before agreeing to the terms. Leaves nothing about them behind. */
+    abandon(who: string): Promise<Result<null>>;
+  };
+  /**
+   * What someone keeps in their account. `update` is given the copy held there now and returns what it should become.
+   * Return the same object to leave it alone, or null to delete a trip. It can run more than once, when two devices write
+   * at the same moment.
+   */
+  trips: {
+    /** `unread` lists trips this version of the app can't make sense of. Leave those alone. */
+    list(who: string): Promise<Result<{ trips: Trip[]; unread: string[] }>>;
+    update(who: string, id: string, edit: (now: Trip | null) => Trip | null): Promise<Result<Trip | null>>;
+  };
+  shelf: {
+    get(who: string): Promise<Result<Shelf | null>>;
+    update(who: string, edit: (now: Shelf | null) => Shelf | null): Promise<Result<Shelf | null>>;
+  };
+  settings: {
+    get(who: string): Promise<Result<Settings | null>>;
+    /** Every privacy switch that changes is recorded with the account's consents. */
+    update(who: string, edit: (now: Settings | null) => Settings | null): Promise<Result<Settings | null>>;
   };
   bookings: { confirm(b: BookingDraft): Promise<Result<BookingDraft>> };
   partners: {

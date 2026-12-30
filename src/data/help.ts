@@ -1,3 +1,5 @@
+import { HAS_ACCOUNTS } from "@/lib/accounts";
+
 export interface HelpItem {
   q: string;
   a: string;
@@ -80,16 +82,37 @@ export const help: { id: string; title: string; items: HelpItem[] }[] = [
     items: [
       {
         q: "Do I need an account?",
-        a: "No. Everything works without one. Accounts aren't connected in this build, so signing up only makes a demo profile on your device.",
+        a: HAS_ACCOUNTS
+          ? "No. Everything works without one. With an account, your trips and saved places are on every device you sign in to."
+          : "No. Everything works without one. Accounts aren't connected in this build, so signing up only makes a demo profile on your device.",
+        ...(HAS_ACCOUNTS && { link: ["Create an account", "/sign-up"] as [string, string] }),
       },
       {
         q: "Where is my data?",
-        a: "In this browser and nowhere else. If you clear your browser data or switch devices, it's gone.",
+        a: HAS_ACCOUNTS
+          ? "In this browser and nowhere else, until you sign in. After that your trips, saved places and preferences are in your account too. Conversations with the planner never leave the browser."
+          : "In this browser and nowhere else. If you clear your browser data or switch devices, it's gone.",
         link: ["Download or erase it", "/settings#data"],
       },
+      ...(HAS_ACCOUNTS
+        ? [
+            {
+              q: "How do I change or reset my password?",
+              a: "We email you a link, and you choose a new one there. If you sign in with Google, there's no password here to change.",
+              link: ["Send me a link", "/forgot-password"] as [string, string],
+            },
+            {
+              q: "How do I delete my account?",
+              a: "In account settings, whenever you like, without asking us. Everything in it goes straight away, so download a copy first if you might want it.",
+              link: ["Account settings", "/settings/account"] as [string, string],
+            },
+          ]
+        : []),
       {
         q: "Does Avara track me?",
-        a: "No. There are no analytics, ads or third-party scripts here.",
+        a: HAS_ACCOUNTS
+          ? "No. There are no analytics or ads here. Google's sign-in script loads only if you choose to continue with Google."
+          : "No. There are no analytics, ads or third-party scripts here.",
         link: ["Privacy policy", "/privacy"],
       },
     ],

@@ -1,16 +1,11 @@
 # Connecting a backend
 
-Every list, detail page, form and planner reply comes from one object, `api`, typed as `AvaraApi` in `src/services/types.ts`. Today it points at `src/services/mock`. To go live, write a second implementation and change one line in `src/services/index.ts`:
+Every list, detail page, form, account and planner reply comes from one object, `api`, typed as `AvaraApi` in `src/services/types.ts`. Listings and the planner point at `src/services/mock`. Accounts have a real implementation in `src/services/firebase`, which takes over once they are switched on (see `ACCOUNTS.md`).
+
+To connect the next part, write its implementation beside those two and add it in `src/services/index.ts`:
 
 ```ts
-import { liveApi } from "./live";
-export const api: AvaraApi = liveApi;
-```
-
-You can move over one group at a time:
-
-```ts
-export const api: AvaraApi = { ...mockApi, destinations: liveApi.destinations, stays: liveApi.stays };
+export const api: AvaraApi = { ...mockApi, ...firebaseApi, stays: liveApi.stays };
 ```
 
 No component imports the mock adapter directly. Some do look records up in the sample catalogue, which is the second job: see [Lookups](#lookups).
@@ -40,7 +35,9 @@ The static version has no server at all, so `next/image` resizing, route handler
 | `agencies.sampleQuotes(request)` | Comparison table | Made-up figures | Replace with received quotations |
 | `planner.stream(request, context, signal)` | Planner | Rule-based demo planner | See below |
 | `planner.date(input)` | Date night | Sample evening | A plan within `budget` |
-| `auth.signIn`, `auth.signUp` | Sign in, sign up | `not-connected` | Set an HTTP-only session cookie and return the `User` |
+| `auth.*` | Sign in, sign up, password reset, account settings | Firebase. `not-connected` while accounts are off | Nothing more |
+| `account.*` | Terms, consent records, details, deletion | The same | Nothing more |
+| `trips.*`, `shelf.*`, `settings.*` | Saving to an account, through `src/store/sync.ts` | The same | Nothing more. See [Accounts](#accounts) |
 | `bookings.confirm(booking)` | Checkout | `not-connected` | Take payment with a provider, then return `status: "confirmed"` |
 | `partners.apply`, `safety.report` | Help, Safety | `not-connected` | Store it and return a `reference` |
 
@@ -63,8 +60,17 @@ Some code has to turn a slug into a record at once, without waiting for a reques
 Anything that can fail for a reason the person should hear about returns a `Result`:
 
 ```ts
-{ ok: true, data } | { ok: false, code: "not-connected" | "not-found" | "invalid" | "network", message }
+{ ok: true, data } | { ok: false, code, message }
 ```
+
+| Code | Means |
+| --- | --- |
+| `not-connected` | This build has nothing behind that button yet |
+| `not-found` | It doesn't exist |
+| `invalid` | Trying the same thing again won't help |
+| `network` | It couldn't be reached. Try again later |
+| `busy` | It was reached, and can't take more right now |
+| `signed-out` | The session is over, so nobody is signed in any more |
 
 `message` is shown as written, so make it a sentence a person can act on. Throwing is for unexpected faults: the screen then shows its own "try again" state.
 
@@ -93,13 +99,22 @@ To put a language model behind it, stream server-sent events from your own endpo
 
 The itinerary editor (`src/lib/planner/edit.ts`) and the budget (`src/lib/budget.ts`) run in the browser and work on any valid `Trip`, whoever made it.
 
-## Replacing local storage
+## Accounts
 
-Saved places, trips, chats, bookings, quotation requests and settings live in one Zustand store (`src/store/index.ts`), kept under `avara-demo` in the browser. The types already match what an API would return.
+Everything a person keeps lives in one Zustand store (`src/store/index.ts`), saved under `avara-demo` in the browser. For someone with an account, `src/store/sync.ts` carries part of it across. `FRONTEND_ARCHITECTURE.md` explains how, and `ACCOUNTS.md` covers the database, the rules and the limits.
 
-1. Add `trips`, `saved` and `preferences` groups to `AvaraApi`.
-2. On sign-in, send what is on the device once, then load the account's copy.
-3. Keep the store as the fast local copy and write changes through to the server.
+| In the account | Only in the browser |
+| --- | --- |
+| Trips, saved places, collections, outings, preferences, permissions, notification choices | Conversations, bookings, quotation requests |
+
+To move to a different provider, write the same five groups (`auth`, `account`, `trips`, `shelf`, `settings`) for it. The store, the sync and every screen stay as they are. What the sync relies on:
+
+- **`update` calls take a function, not a value.** It is given what the account holds at that moment and returns what it should hold. Run it inside a transaction, and again if something else got in first.
+- **A call names whose account it means.** Refuse with `signed-out` when that isn't the person signed in on this browser.
+- **What can't be read is reported, never dropped.** `trips.list` returns the ids it couldn't make sense of, so a newer version's trips aren't taken for deleted ones.
+- **`account.opened` says when the account was opened.** A different time means it was deleted and set up again, so nothing here is deleted to match it.
+
+When bookings and quotations become real, store them on the server from the start and give them groups of their own.
 
 Sharing works without a backend today: the whole plan is packed into the link after `#`, so it never reaches a server log. Notes and packing lists are left out. Links are off until someone turns them on in privacy settings.
 
@@ -113,13 +128,11 @@ A few labels describe this build rather than a record, so remove them by hand as
 
 ## Still needed before launch
 
-1. Accounts and sessions, with server-side checks on every private call
+1. Accounts switched on. They are built, and `ACCOUNTS.md` lists the steps
 2. Payments, refunds and booking records through a licensed provider
 3. Verification: who checks a business, against what, and how often
 4. Quotation delivery and agency replies
 5. Live prices and availability. Everything shown now is an estimate
-6. Trip storage and sync between devices
-7. Notifications, connected calendars and connected mail
-8. A staffed inbox for safety reports. The form says plainly that nothing is delivered yet
-9. Consent records and data export or deletion on the server
-10. Rate limits on search, sign-in and the planner
+6. Notifications, connected calendars and connected mail
+7. A staffed inbox for safety reports. The form says plainly that nothing is delivered yet
+8. Rate limits on search and the planner, and Firebase App Check for accounts

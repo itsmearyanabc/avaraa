@@ -5,6 +5,7 @@ import { cx } from "@/lib/format";
 
 const PAGES = [
   ["General", "/settings"],
+  ["Account", "/settings/account"],
   ["Privacy", "/settings/privacy"],
   ["Connected accounts", "/settings/integrations"],
 ] as const;

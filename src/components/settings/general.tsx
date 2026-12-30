@@ -1,16 +1,18 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Download, LogOut, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Trash2 } from "lucide-react";
+import { DownloadCopy } from "@/components/account/download-copy";
+import { SignOut } from "@/components/account/sign-out";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DemoTag, Skeletons } from "@/components/ui/feedback";
 import { Choices, CitySelect, Field, SwitchRow } from "@/components/ui/form";
 import { cities } from "@/data/cities";
 import { useMounted } from "@/hooks";
-import { download } from "@/lib/export";
-import { isoDay, listOf, plural } from "@/lib/format";
-import { useAvara } from "@/store";
+import { useEverything, useMe } from "@/hooks/use-account";
+import { plural } from "@/lib/format";
+import { useAvara, waitingIn } from "@/store";
 import type { NotificationSettings } from "@/types";
 
 const NOTES: [keyof NotificationSettings, string, string][] = [
@@ -25,25 +27,21 @@ const LANG = [
   { id: "Hindi", label: <span lang="hi">हिन्दी</span> },
 ] as const;
 
-/** Everything this browser is holding, as a readable list. */
-export function useHeld() {
-  const s = useAvara();
-  const counts: [number, string, string?][] = [
-    [s.trips.length, "trip"],
-    [s.saved.length, "saved thing"],
-    [s.outings.length, "outing"],
-    [s.bookings.length, "practice booking"],
-    [s.quotes.length, "agency request"],
-    [s.history.length + (s.chat.length ? 1 : 0), "conversation"],
-  ];
-  return counts.filter(([n]) => n > 0).map(([n, one, many]) => plural(n, one, many));
-}
-
+/** Empties this browser. Someone with an account is sent to where the account itself can be deleted. */
 export function EraseButton() {
   const [open, setOpen] = useState(false),
-    held = useHeld(),
+    me = useMe(),
+    held = useEverything(),
+    theirs = useAvara((s) => s.account?.name),
+    waiting = useAvara(waitingIn),
     erase = useAvara((s) => s.eraseEverything),
     toast = useAvara((s) => s.toast);
+  if (me?.provenance === "live")
+    return (
+      <ButtonLink look="paper" className="text-sunset-deep!" href="/settings/account#leaving">
+        <Trash2 size={18} strokeWidth={2.3} aria-hidden /> Delete my account
+      </ButtonLink>
+    );
   return (
     <>
       <Button look="paper" className="text-sunset-deep!" onClick={() => setOpen(true)}>
@@ -51,11 +49,19 @@ export function EraseButton() {
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Erase everything?">
         <p>
-          {held.length
-            ? `This removes ${listOf(held)} from this browser, along with your profile and settings.`
+          {held
+            ? `This removes ${held} from this browser, along with your profile and settings.`
             : "This resets your profile and settings."}{" "}
-          There&rsquo;s no copy anywhere else, so it can&rsquo;t be undone.
+          {theirs
+            ? `What had reached ${theirs}'s account is still in it.`
+            : "There's no copy anywhere else, so it can't be undone."}
         </p>
+        {waiting > 0 && (
+          <p className="mt-3">
+            {plural(waiting, "change")} made here never got that far, so {waiting === 1 ? "it's" : "they're"} gone for
+            good.
+          </p>
+        )}
         <div className="mt-6 flex flex-wrap gap-3">
           <Button
             className="bg-sunset-deep! text-paper! [--edge:#7a230a]"
@@ -79,49 +85,9 @@ export function EraseButton() {
 export function GeneralSettings() {
   const s = useAvara(),
     mounted = useMounted(),
-    held = useHeld();
+    me = useMe(),
+    held = useEverything();
   if (!s.hydrated || !mounted) return <Skeletons n={3} className="space-y-6" item="h-40" />;
-  const copy = () => {
-    const {
-      user,
-      prefs,
-      privacy,
-      notifications,
-      still,
-      saved,
-      collections,
-      trips,
-      chat,
-      history,
-      outings,
-      quotes,
-      bookings,
-    } = s;
-    download(
-      `avara-data-${isoDay(new Date())}.json`,
-      JSON.stringify(
-        {
-          exportedAt: new Date().toISOString(),
-          user,
-          prefs,
-          privacy,
-          notifications,
-          still,
-          saved,
-          collections,
-          trips,
-          chat,
-          history,
-          outings,
-          quotes,
-          bookings,
-        },
-        null,
-        2,
-      ),
-      "application/json",
-    );
-  };
   return (
     <div className="space-y-14">
       <section aria-labelledby="planning">
@@ -191,34 +157,39 @@ export function GeneralSettings() {
         <h2 id="yours" className="h-md text-teal">
           Your data
         </h2>
-        <p className="mt-2">
-          {held.length ? `This browser is holding ${listOf(held)}.` : "Nothing saved yet, apart from your settings."}{" "}
-          None of it has been sent anywhere.
-        </p>
+        {me?.provenance === "live" ? (
+          <p className="mt-2">
+            {held ? `Avara is holding ${held}.` : "Nothing saved yet, apart from your settings."} Conversations,
+            practice bookings and agency requests are only in this browser. Everything else is in your account as well.
+          </p>
+        ) : (
+          <p className="mt-2">
+            {held ? `This browser is holding ${held}.` : "Nothing saved yet, apart from your settings."} None of it has
+            been sent anywhere.
+          </p>
+        )}
         <div className="mt-5 flex flex-wrap gap-3">
-          <Button look="paper" onClick={copy}>
-            <Download size={18} strokeWidth={2.3} aria-hidden /> Download a copy
-          </Button>
+          <DownloadCopy />
           <EraseButton />
         </div>
       </section>
-      {s.user && (
+      {me && (
         <section aria-labelledby="who">
           <h2 id="who" className="h-md text-teal">
-            Signed in as {s.user.name}
+            Signed in as {me.name}
           </h2>
-          <p className="mt-2">A demo profile with the email {s.user.email}. Signing out keeps your trips here.</p>
-          <Button
-            look="paper"
-            className="mt-5"
-            onClick={() => {
-              const u = s.user!;
-              s.setUser(null);
-              s.toast("Signed out", { label: "Undo", run: () => s.setUser(u) });
-            }}
-          >
-            <LogOut size={18} strokeWidth={2.3} aria-hidden /> Sign out
-          </Button>
+          {me.provenance === "live" ? (
+            <p className="mt-2">
+              Your email, your password and what you&rsquo;ve agreed to are in{" "}
+              <Link href="/settings/account" className="link font-semibold">
+                account settings
+              </Link>
+              .
+            </p>
+          ) : (
+            <p className="mt-2">A demo profile with the email {me.email}. Signing out keeps your trips here.</p>
+          )}
+          <SignOut className="mt-5" />
         </section>
       )}
     </div>

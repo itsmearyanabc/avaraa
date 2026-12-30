@@ -7,6 +7,7 @@ import { Art, Drop } from "@/components/brand/art";
 import { Doodle } from "@/components/brand/doodle";
 import { AvaraLogo } from "@/components/brand/logo";
 import { Dialog } from "@/components/ui/dialog";
+import { useMe } from "@/hooks/use-account";
 import { cx } from "@/lib/format";
 import { useAvara } from "@/store";
 import { MORE, NAV } from "./nav-items";
@@ -15,7 +16,7 @@ export function Navbar() {
   const path = usePathname(),
     [open, setOpen] = useState(false),
     saved = useAvara((s) => s.saved.length),
-    user = useAvara((s) => s.user);
+    user = useMe();
   const active = (h: string) => path === h || path.startsWith(`${h}/`);
   return (
     <header className="on-dark sticky top-0 z-50 text-ivory">

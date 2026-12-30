@@ -4,6 +4,7 @@ import { FlightPath } from "@/components/brand/flight";
 import { PageHead, Sheet } from "@/components/layout/page-head";
 import { MyTrips } from "@/components/trips/my-trips";
 import { UrlState } from "@/hooks/use-url-state";
+import { HAS_ACCOUNTS } from "@/lib/accounts";
 
 export const metadata: Metadata = { title: "My trips", robots: { index: false } };
 
@@ -12,7 +13,7 @@ export default function MyTripsPage() {
     <>
       <PageHead
         title="My trips"
-        lead="Plans that actually leave the group chat. They live in this browser, no account needed."
+        lead={`Plans that actually leave the group chat.${HAS_ACCOUNTS ? "" : " They live in this browser, no account needed."}`}
         tone="ocean"
         art={
           <>
