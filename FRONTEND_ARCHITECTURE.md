@@ -84,6 +84,7 @@ The store loads after the first paint (`skipHydration`), so the page never disag
 ```
 components                    read and write the store, and call api.auth and api.account
   -> store/index.ts           the browser's copy, and what it last agreed on with the account
+  -> store/late.ts            fetches the next part when somebody signs in, and answers even if it can't
   -> store/sync.ts            decides what to send, what to take in, and when to try again
   -> lib/library.ts           takes the store apart, compares, merges. Plain functions
   -> services/firebase/       talks to Firebase, and turns its errors into sentences
@@ -91,7 +92,7 @@ components                    read and write the store, and call api.auth and ap
 ```
 
 - **Off unless switched on.** `HAS_ACCOUNTS` in `lib/accounts.ts` is false until `services/firebase/project.ts` is filled in. Every sentence about where things are kept has to be true both ways.
-- **The browser's copy comes first.** Nothing on screen waits for the network. `sync.ts` only starts while someone is signed in, from `components/layout/providers.tsx`.
+- **The browser's copy comes first.** Nothing on screen waits for the network. `sync.ts` only starts while someone is signed in, from `components/layout/providers.tsx`. Always reach it through `late.ts`, so a button still answers when the code itself can't be fetched.
 - **Each piece carries a fingerprint of what was last agreed.** Comparing three things (here, there, last agreed) tells an edit from a deletion, and one side's change from a clash. A clash keeps both versions.
 - **One tab does the sending.** Tabs share the store through local storage, and the tab where something changed sends it.
 - **Firebase loads late.** `services/firebase/index.ts` holds only stubs. The sign-in code, the database code and Google's part are three separate downloads, and Google's servers are contacted only by the last.

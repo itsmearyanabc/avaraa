@@ -138,11 +138,12 @@ function browser(account: Cloud, session: { user: User | null } = { user: asha }
     },
     check: () => app.sync.check(),
     signOut: (anyway?: boolean) => app.sync.signOut(anyway),
+    remove: () => app.sync.removeAccount(asha.id),
     /** Close the page without warning, and open it again. Only what was stored survives. */
-    reopen() {
+    reopen(start = true) {
       stop();
       app = open();
-      if (app.useAvara.getState().account) this.start();
+      if (start && app.useAvara.getState().account) this.start();
     },
     close: () => stop(),
   };
@@ -318,6 +319,118 @@ test("signing out waits for unsent changes, and brings back what was set aside",
   expect(titles(laptop.state.trips)).toEqual(["Somebody else's"]);
   expect(laptop.state).toMatchObject({ user: null, account: null, aside: null });
   expect(titles(account.trips.values())).toEqual(["Mine"]);
+  laptop.close();
+});
+
+test("signing out sends what is waiting even if saving had never started", async () => {
+  const account = cloud(dice(9)),
+    laptop = browser(account);
+  laptop.join();
+  laptop.start();
+  await laptop.check();
+  laptop.state.upsertTrip(newTrip("Goa"));
+  // The page is opened on a bad connection, and the code that saves only arrives when somebody presses a button.
+  laptop.reopen(false);
+  account.trouble = 100;
+  expect(await laptop.signOut()).toEqual({ ok: true, data: { waiting: 1 } });
+  expect(titles(laptop.state.trips)).toEqual(["Goa"]);
+  account.trouble = 0;
+  expect(await laptop.signOut()).toEqual({ ok: true, data: { waiting: 0 } });
+  expect(titles(account.trips.values())).toEqual(["Goa"]);
+  expect(laptop.state.user).toBeNull();
+  laptop.close();
+});
+
+test("asking for another try starts saving if it had never started", async () => {
+  const account = cloud(dice(10)),
+    laptop = browser(account);
+  laptop.join();
+  laptop.start();
+  await laptop.check();
+  laptop.state.upsertTrip(newTrip("Goa"));
+  laptop.reopen(false);
+  await laptop.check();
+  expect(titles(account.trips.values())).toEqual(["Goa"]);
+  expect(laptop.state.sync.state).toBe("saved");
+  laptop.close();
+});
+
+test("pressing Sign out after the session has ended elsewhere keeps unsent work", async () => {
+  const account = cloud(dice(11)),
+    session: { user: User | null } = { user: asha },
+    laptop = browser(account, session);
+  laptop.join();
+  laptop.start();
+  await laptop.check();
+  laptop.state.upsertTrip(newTrip("Goa"));
+  session.user = null;
+  account.api.trips.update = async () => ({ ok: false, code: "signed-out", message: "" });
+  expect(await laptop.signOut()).toEqual({ ok: true, data: { waiting: 0 } });
+  expect(laptop.state.user).toBeNull();
+  expect(titles(laptop.state.trips)).toEqual(["Goa"]);
+  laptop.close();
+});
+
+test("signing out of an account that has gone missing doesn't clear the only copy without asking", async () => {
+  const account = cloud(dice(12)),
+    laptop = browser(account);
+  laptop.state.upsertTrip(newTrip("Goa"));
+  laptop.join();
+  laptop.start();
+  await laptop.check();
+  account.since = null;
+  account.trips.clear();
+  await laptop.check();
+  expect(laptop.state.sync.state).toBe("closed");
+  expect(await laptop.signOut()).toEqual({ ok: true, data: { waiting: 1 } });
+  expect(titles(laptop.state.trips)).toEqual(["Goa"]);
+  // Asking twice doesn't make it any less true.
+  expect(await laptop.signOut()).toEqual({ ok: true, data: { waiting: 1 } });
+  expect(await laptop.signOut(true)).toEqual({ ok: true, data: { waiting: 0 } });
+  expect(laptop.state).toMatchObject({ user: null, account: null, trips: [] });
+  laptop.close();
+});
+
+test("signing out doesn't wait for ever when nothing answers", async () => {
+  const account = cloud(dice(13)),
+    laptop = browser(account),
+    slow = globalThis.setTimeout;
+  laptop.join();
+  laptop.start();
+  await laptop.check();
+  laptop.state.upsertTrip(newTrip("Goa"));
+  account.api.trips.update = () => new Promise(() => {});
+  // Every wait is cut short, so that this one doesn't have to be sat through.
+  globalThis.setTimeout = ((run: () => void, ms = 0) => real.setTimeout(run, Math.min(ms, 20))) as typeof setTimeout;
+  try {
+    const stuck = new Promise((done) => real.setTimeout(done, 3000, "stuck"));
+    expect(await Promise.race([laptop.signOut(), stuck])).toEqual({ ok: true, data: { waiting: 1 } });
+    expect(titles(laptop.state.trips)).toEqual(["Goa"]);
+    expect(await Promise.race([laptop.signOut(true), stuck])).toEqual({ ok: true, data: { waiting: 0 } });
+    expect(laptop.state).toMatchObject({ user: null, account: null, trips: [] });
+  } finally {
+    globalThis.setTimeout = slow;
+    laptop.close();
+  }
+});
+
+test("saving that starts late leaves an account alone while it is being deleted", async () => {
+  const account = cloud(dice(14)),
+    laptop = browser(account);
+  laptop.state.upsertTrip(newTrip("Goa"));
+  laptop.join();
+  laptop.start();
+  await laptop.check();
+  laptop.reopen(false);
+  // The trips go first. Then the connection drops, and nothing else does.
+  account.api.account.remove = async () => {
+    account.trips.clear();
+    laptop.start();
+    for (let k = 0; k < 200; k++) await null;
+    return NO;
+  };
+  expect(await laptop.remove()).toEqual(NO);
+  expect(titles(laptop.state.trips)).toEqual(["Goa"]);
   laptop.close();
 });
 

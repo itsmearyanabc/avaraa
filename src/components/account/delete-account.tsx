@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { localOnly, portable } from "@/hooks/use-account";
 import { useAvara } from "@/store";
+import { removeAccount } from "@/store/late";
 import type { AccountDetails, User } from "@/types";
 import { Fault } from "./fault";
 import { PasswordField } from "./password-field";
@@ -31,8 +32,7 @@ export function DeleteAccount({ user, ways }: { user: User; ways: AccountDetails
     if (byPassword && !password) return setFault("Type your password first.");
     setBusy(true);
     setFault(undefined);
-    const { removeAccount } = await import("@/store/sync"),
-      r = await removeAccount(user.id, byPassword ? password : undefined);
+    const r = await removeAccount(user.id, byPassword ? password : undefined);
     setBusy(false);
     setPassword("");
     if (!r.ok) return setFault(r.message);

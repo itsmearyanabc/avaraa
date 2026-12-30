@@ -26,8 +26,9 @@ const PAUSE = 1200;
 /** Coming back to the page after this long checks for changes from other devices, and so does leaving it open. */
 const STALE = 60_000,
   BEAT = 5 * 60_000;
-/** How long to wait after each failure in a row. */
-const RETRY = [4_000, 15_000, 60_000, 300_000];
+/** How long somebody signing out waits for the last changes to go, and how long to wait after each failure in a row. */
+const PATIENCE = 10_000,
+  RETRY = [4_000, 15_000, 60_000, 300_000];
 const PARTS = ["trips", "saved", "collections", "outings", "prefs", "privacy", "notifications"] as const;
 
 type Failure = Extract<Result<never>, { ok: false }>;
@@ -42,6 +43,8 @@ const libraryOf = (trips: Trip[], shelf: Shelf | null, settings: Settings | null
 function create(who: string) {
   let stopped = false,
     paused = false,
+    /** The account isn't open, so whatever is in this browser is nowhere else. */
+    alone = false,
     running: Promise<void> | null = null,
     again = false,
     edited = false,
@@ -105,6 +108,7 @@ function create(who: string) {
     if (!now.ok) return now;
     if (now.data?.id !== who) ended();
     else if (here()) {
+      alone = true;
       stop();
       useAvara.setState(status("closed"));
     }
@@ -319,11 +323,13 @@ function create(who: string) {
   return {
     who,
     stop,
-    /** Send everything now. Resolves to how many changes are still waiting. */
+    over: () => stopped,
+    /** Send everything now. Resolves to how many things would be lost if this browser forgot them. */
     async flush() {
-      await go();
-      if (todo().length) await go();
-      return here() ? waiting().length : 0;
+      const sent = go().then(() => (todo().length ? go() : undefined));
+      // A connection can hang without ever failing. Nobody should be stuck here because of it.
+      await Promise.race([sent, new Promise((done) => setTimeout(done, PATIENCE))]);
+      return alone ? unsent(mine(), START).length : here() ? waiting().length : 0;
     },
     /** Look for changes from other devices now. */
     check() {
@@ -347,11 +353,26 @@ function create(who: string) {
 }
 
 let engine: ReturnType<typeof create> | null = null;
+/** The engine for this person. Starts one, unless theirs is running or being held still. */
+function engineFor(who: string) {
+  if (engine?.who !== who || engine.over()) {
+    engine?.stop();
+    engine = create(who);
+  }
+  return engine;
+}
+/**
+ * The engine for whoever is signed in. Normally running already. It isn't if this code couldn't be fetched when the page
+ * opened and has only just arrived. Then whoever asks for something here is what starts it.
+ */
+function current() {
+  const { user, account } = useAvara.getState();
+  return user?.provenance === "live" && account?.id === user.id ? engineFor(user.id) : engine;
+}
 
 /** Start keeping this person's account in step with this browser. Returns a way to stop. */
 export function start(who: string) {
-  engine?.stop();
-  const mine = (engine = create(who));
+  const mine = engineFor(who);
   return () => {
     mine.stop();
     if (engine === mine) engine = null;
@@ -359,33 +380,39 @@ export function start(who: string) {
 }
 
 /** Look for changes from other devices, and send whatever is waiting here. */
-export const check = () => engine?.check() ?? Promise.resolve();
+export const check = () => current()?.check() ?? Promise.resolve();
 
 /**
- * Sign out, and take the account's copy out of this browser. If something hasn't reached the account yet nothing happens, and
- * this resolves to how many changes are waiting. Pass `anyway` to give those up.
+ * Sign out, and take the account's copy out of this browser. If something exists nowhere but here nothing happens, and this
+ * resolves to how many such things there are. Pass `anyway` to give those up.
  */
 export async function signOut(anyway = false): Promise<Result<{ waiting: number }>> {
-  const left = anyway ? 0 : ((await engine?.flush()) ?? 0);
+  const mine = current(),
+    left = anyway ? 0 : ((await mine?.flush()) ?? 0);
   if (left) return { ok: true, data: { waiting: left } };
-  await engine?.pause();
+  // Trying to save may have shown that the session was over already. That has kept anything unsent, so leave it alone.
+  if (!useAvara.getState().user) return { ok: true, data: { waiting: 0 } };
+  // Whatever is still on its way no longer matters, so there is no need to wait for it.
+  void mine?.pause();
   const r = await api.auth.signOut();
   if (!r.ok) {
-    engine?.resume();
+    mine?.resume();
     return r;
   }
-  engine?.stop();
+  mine?.stop();
   useAvara.getState().leave(true);
+  useAvara.getState().toast("Signed out");
   return { ok: true, data: { waiting: 0 } };
 }
 
 /** Delete the account and everything in it, here and there. */
 export async function removeAccount(who: string, password?: string): Promise<Result<null>> {
-  await engine?.pause();
+  const mine = current();
+  await mine?.pause();
   const r = await api.account.remove(who, password);
   if (r.ok) {
-    engine?.stop();
+    mine?.stop();
     useAvara.getState().leave(true);
-  } else engine?.resume();
+  } else mine?.resume();
   return r;
 }

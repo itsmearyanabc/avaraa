@@ -7,13 +7,13 @@ import { portable, useMe } from "@/hooks/use-account";
 import { HAS_ACCOUNTS } from "@/lib/accounts";
 import { cx, plural } from "@/lib/format";
 import { useAvara, waitingIn } from "@/store";
+import { check } from "@/store/late";
 
-const check = () => void import("@/store/sync").then((m) => m.check()).catch(() => {});
 const act = "link font-semibold";
 /** Tall enough to tap, without pushing the lines of text apart. */
 const button = `${act} -my-2.5 min-h-11`;
 const TryAgain = () => (
-  <button type="button" className={button} onClick={check}>
+  <button type="button" className={button} onClick={() => void check()}>
     Try again
   </button>
 );
@@ -21,7 +21,7 @@ const TryAgain = () => (
 /** In place of a list that has never arrived on this browser and can't be fetched now. */
 export const Unreachable = ({ what }: { what: string }) => (
   <div className="wrap pt-10 pb-28">
-    <Failure what={what} retry={check} />
+    <Failure what={what} retry={() => void check()} />
   </div>
 );
 

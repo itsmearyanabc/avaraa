@@ -34,6 +34,25 @@ test("the download holds what the account and the browser hold", async ({ page }
   expect(text).not.toContain(asha.password);
 });
 
+test("without a connection the download still comes, and says what is missing", async ({ page, context }) => {
+  const asha = someone();
+  await useUsedBrowser(page);
+  await signUp(page, asha);
+  await allSaved(page);
+  await page.goto("/settings/account");
+  await ready(page);
+  await expect(page.getByText("Saved to your account")).toBeVisible();
+  await context.setOffline(true);
+  const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Download a copy" }).click(),
+    ]),
+    copy = JSON.parse(await readFile(await file.path(), "utf8"));
+  expect(copy.account).toContain("couldn't reach your account");
+  expect(copy.trips).toHaveLength(4);
+  await expect(page.getByRole("button", { name: "Download a copy" })).toBeEnabled();
+});
+
 test("a permission is recorded each time it changes", async ({ page }) => {
   const asha = someone();
   await signUp(page, asha);
@@ -61,11 +80,24 @@ test("a new name reaches the account", async ({ page }) => {
   await signUp(page, asha);
   await page.goto("/profile");
   await ready(page);
+  const settings = page.getByRole("link", { name: "Account settings" }),
+    renamed = page.getByRole("heading", { name: "Signed in as Asha Somebody" });
+  await settings.click();
+  await expect(page.getByText("Not confirmed yet.")).toBeVisible();
+  await page.goBack();
   await page.getByLabel("Name").fill("Asha Somebody");
   await page.getByRole("button", { name: "Save name" }).click();
   await expect(page.getByText("Name saved")).toBeVisible();
+  // What the settings said last time mustn't put the old name back while the new answer is on its way.
+  await page.route(/accounts:lookup/, () => {});
+  await settings.click();
+  await expect(renamed).toBeVisible();
+  expect((await stored(page)).user.name).toBe("Asha Somebody");
+  await page.unroute(/accounts:lookup/);
   await page.goto("/settings/account");
-  await expect(page.getByRole("heading", { name: "Signed in as Asha Somebody" })).toBeVisible();
+  await expect(renamed).toBeVisible();
+  await expect(page.getByText("Not confirmed yet.")).toBeVisible();
+  expect((await stored(page)).user.name).toBe("Asha Somebody");
 });
 
 test("deleting an account needs its password, and then leaves nothing anywhere", async ({ page }) => {

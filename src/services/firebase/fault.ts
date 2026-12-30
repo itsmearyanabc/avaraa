@@ -1,12 +1,9 @@
+import { UNREACHABLE } from "@/lib/accounts";
 import type { Result } from "@/types";
 
 type Failure = Extract<Result<never>, { ok: false }>;
 const no = (code: Failure["code"], message: string): Failure => ({ ok: false, code, message });
 
-export const UNREACHABLE = no(
-  "network",
-  "We couldn't reach your account. Check your connection, then have another go.",
-);
 const MISMATCH = no(
     "invalid",
     "That email and password don't go together. Check both, or ask for a link to reset the password.",

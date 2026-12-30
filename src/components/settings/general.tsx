@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Download, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import { DownloadCopy } from "@/components/account/download-copy";
 import { SignOut } from "@/components/account/sign-out";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -11,7 +12,6 @@ import { cities } from "@/data/cities";
 import { useMounted } from "@/hooks";
 import { useEverything, useMe } from "@/hooks/use-account";
 import { plural } from "@/lib/format";
-import { takeOut } from "@/lib/take-out";
 import { useAvara, waitingIn } from "@/store";
 import type { NotificationSettings } from "@/types";
 
@@ -169,9 +169,7 @@ export function GeneralSettings() {
           </p>
         )}
         <div className="mt-5 flex flex-wrap gap-3">
-          <Button look="paper" onClick={() => void takeOut()}>
-            <Download size={18} strokeWidth={2.3} aria-hidden /> Download a copy
-          </Button>
+          <DownloadCopy />
           <EraseButton />
         </div>
       </section>

@@ -1,7 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
+import { tripHref } from "@/lib/site";
 import { useUsedBrowser } from "../e2e/fixture";
 import { ready, stored } from "../e2e/helpers";
-import { allSaved, fillSignUp, inAccount, signIn, signOut, signUp, someone, titles, WRITES } from "./people";
+import {
+  addNote,
+  allSaved,
+  fillSignUp,
+  hollowOut,
+  inAccount,
+  signIn,
+  signOut,
+  signUp,
+  someone,
+  titles,
+  withoutSaving,
+  WRITES,
+} from "./people";
 
 const copyFirst = async (page: Page) => {
   await page
@@ -112,6 +126,69 @@ test("signing out with unsent changes asks first", async ({ page }) => {
   await box.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "You’re not signed in" })).toBeVisible();
   expect((await inAccount(asha.email))!.trips).toHaveLength(5);
+});
+
+test("when even the code that saves can't be fetched, every button answers and nothing is lost", async ({ page }) => {
+  const asha = someone();
+  await useUsedBrowser(page);
+  await signUp(page, asha);
+  await allSaved(page);
+  const id = (await stored(page)).trips[0].id,
+    notes = async () =>
+      JSON.stringify((await inAccount(asha.email))!.trips.find((t: { id: string }) => t.id === id).notes);
+
+  let letThrough = await withoutSaving(page);
+  await page.goto(tripHref(id));
+  await ready(page);
+  await addNote(page, "Ask for the corner table");
+  await page.goto("/my-trips");
+  await expect(page.getByText("1 change will go up when it can.")).toBeVisible({ timeout: 15_000 });
+  letThrough();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Saved to your account")).toBeVisible({ timeout: 15_000 });
+  expect(await notes()).toContain("Ask for the corner table");
+
+  letThrough = await withoutSaving(page);
+  await page.goto(tripHref(id));
+  await ready(page);
+  await addNote(page, "Not the one by the kitchen");
+  await page.goto("/settings/account");
+  await expect(page.getByText("1 change will go up when it can.")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Sign out" }).click();
+  const box = page.locator("dialog[open]"),
+    leave = box.getByRole("button", { name: "Sign out", exact: true });
+  await leave.click();
+  await expect(box.getByRole("alert")).toContainText("Check your connection");
+  letThrough();
+  await leave.click();
+  await expect(page.getByRole("heading", { name: "You’re not signed in" })).toBeVisible({ timeout: 15_000 });
+  expect(await notes()).toContain("Not the one by the kitchen");
+});
+
+test("leaving an account that is gone warns that this is the only copy, and it can be opened again", async ({
+  page,
+}) => {
+  const asha = someone();
+  await useUsedBrowser(page);
+  await signUp(page, asha);
+  await allSaved(page);
+  await hollowOut(asha.email);
+  await page.goto("/settings/account");
+  await expect(page.getByText("Your account isn’t open any more")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Sign out" }).click();
+  const box = page.locator("dialog[open]");
+  await expect(box.getByRole("heading", { name: "This is the only copy" })).toBeVisible();
+  await expect(box).toContainText("4 trips, 4 saved things");
+  await box.getByRole("link", { name: "Open it again" }).click();
+  await expect(page.getByRole("heading", { name: "Set your account up again?" })).toBeVisible();
+  await page.getByRole("checkbox", { name: /18 or over/ }).check();
+  await page.getByRole("button", { name: "Open my account" }).click();
+  await expect(page).toHaveURL(/\/my-trips$/, { timeout: 15_000 });
+  await allSaved(page);
+  const back = (await inAccount(asha.email))!;
+  expect(back.trips).toHaveLength(4);
+  expect(back.saved).toHaveLength(4);
+  expect((await stored(page)).trips).toHaveLength(4);
 });
 
 test("work cut off by a lost session waits for its owner, and nobody else sees it", async ({ page }) => {

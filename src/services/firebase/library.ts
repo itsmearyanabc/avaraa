@@ -10,12 +10,14 @@ import {
 import {
   collection,
   connectFirestoreEmulator,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
   initializeFirestore,
   runTransaction,
   serverTimestamp,
+  type CollectionReference,
   type DocumentReference,
   type Timestamp,
   type Transaction,
@@ -145,8 +147,8 @@ export const settings: AvaraApi["settings"] = {
 /** The most deletions to send at once. Firestore takes 500. */
 const LOT = 400;
 
-async function clearTrips(who: string) {
-  const all = (await getDocs(tripsOf(who))).docs;
+async function empty(from: CollectionReference) {
+  const all = (await getDocs(from)).docs;
   for (let i = 0; i < all.length; i += LOT) {
     const lot = writeBatch(db);
     all.slice(i, i + LOT).forEach((d) => lot.delete(d.ref));
@@ -155,22 +157,16 @@ async function clearTrips(who: string) {
 }
 /** Delete everything kept for someone. */
 async function clear(who: string) {
-  await clearTrips(who);
+  await empty(tripsOf(who));
   // The account goes in the same step as the records of what was agreed to. From then on nothing new can be added.
   const records = (await getDocs(consentsOf(who))).docs,
-    first = writeBatch(db);
-  first.delete(shelfOf(who));
-  first.delete(settingsOf(who));
-  first.delete(home(who));
-  records.slice(0, LOT).forEach((d) => first.delete(d.ref));
-  await first.commit();
-  for (let i = LOT; i < records.length; i += LOT) {
-    const lot = writeBatch(db);
-    records.slice(i, i + LOT).forEach((d) => lot.delete(d.ref));
-    await lot.commit();
-  }
-  // Another device may have saved a trip while the first ones were being cleared.
-  await clearTrips(who);
+    step = writeBatch(db);
+  for (const at of [shelfOf(who), settingsOf(who), home(who)]) step.delete(at);
+  records.slice(0, LOT).forEach((d) => step.delete(d.ref));
+  await step.commit();
+  // Records that didn't fit in that step, and anything another device got in just before it.
+  await empty(consentsOf(who));
+  await empty(tripsOf(who));
 }
 /** Firebase only deletes a sign-in soon after someone has proved who they are. */
 async function prove(p: Person, password?: string) {
@@ -196,19 +192,21 @@ export const account: AvaraApi["account"] = {
   open: (who, edition) =>
     attempt(async () => {
       await person(who);
-      const both = writeBatch(db);
-      both.set(home(who), { v: 1, createdAt: serverTimestamp(), terms: edition });
-      both.set(doc(consentsOf(who), `terms-${edition}`), {
-        about: "terms",
-        given: true,
-        edition,
-        at: serverTimestamp(),
-      });
+      const record = doc(consentsOf(who), `terms-${edition}`),
+        both = () =>
+          writeBatch(db)
+            .set(home(who), { v: 1, createdAt: serverTimestamp(), terms: edition })
+            .set(record, { about: "terms", given: true, edition, at: serverTimestamp() })
+            .commit();
       try {
-        await both.commit();
-      } catch (e) {
+        await both();
+      } catch {
         // It may have been opened a moment ago, here or on another device. Then the refusal is the right answer.
-        if (!(await getDoc(home(who))).exists()) throw e;
+        if (!(await getDoc(home(who))).exists()) {
+          // An account that has gone can leave its record behind, and a record is never written over.
+          await deleteDoc(record);
+          await both();
+        }
       }
       return { since: iso((await getDoc(home(who))).data()!.createdAt) };
     }),

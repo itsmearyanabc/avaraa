@@ -1,6 +1,6 @@
+import { UNREACHABLE } from "@/lib/accounts";
 import type { Result } from "@/types";
 import type { AvaraApi } from "../types";
-import { UNREACHABLE } from "./fault";
 
 /*
  * Accounts on Firebase. Nothing here is loaded until it is needed, so people who never go near an account don't download

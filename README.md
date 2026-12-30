@@ -150,10 +150,10 @@ Run on 29 and 30 December 2026, on a Mac.
 
 | Check | Result |
 | --- | --- |
-| Every test, server version | 424 of 424 passed |
-| Every test, static version on Firebase's own local server | 424 of 424 passed |
-| Every test with accounts on, against the emulators, server version | 489 of 489 passed |
-| Every test with accounts on, against the emulators, static version | 489 of 489 passed |
+| Every test, server version | 430 of 430 passed |
+| Every test, static version on Firebase's own local server | 430 of 430 passed |
+| Every test with accounts on, against the emulators, server version | 501 of 501 passed |
+| Every test with accounts on, against the emulators, static version | 501 of 501 passed |
 | The security rules, with each of their 60 conditions switched off in turn | The tests noticed 58. The other two are doubled by the condition beside them |
 | One account on a laptop in Chromium and an iPhone-sized window in Safari's engine | Trips and notes went both ways. Sign-up, Google, email links and deletion worked |
 | The live Firebase site | All 72 pages and their redirects work. A trip planned, saved and shared on a phone and a desktop size, no errors |

@@ -146,6 +146,28 @@ export async function addNote(page: Page, text: string) {
   await expect(page.getByText(text)).toBeVisible();
 }
 
+/**
+ * Keep the browser from fetching the code that saves, as a connection that drops at the wrong moment would. Everything else
+ * still arrives. Returns a way to let it through again.
+ */
+export async function withoutSaving(page: Page) {
+  let cut = true;
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    const r = await route.fetch(),
+      body = await r.text();
+    return cut && body.includes("Saving to the account:") ? route.abort() : route.fulfill({ response: r, body });
+  });
+  return () => {
+    cut = false;
+  };
+}
+/** Take an account away from outside, as a slip in Firebase's console would. The sign-in stays, and so does the old agreement. */
+export async function hollowOut(email: string) {
+  const { id, trips } = (await inAccount(email))!;
+  for (const path of [...trips.map((t: { id: string }) => `/trips/${t.id}`), "/shelf/saved", "/shelf/preferences", ""])
+    await fetch(`${USERS}/${id}${path}`, { method: "DELETE", headers: { Authorization: "Bearer owner" } });
+}
+
 /** Google's window, as the emulator imitates it. */
 export async function continueWithGoogle(page: Page, p: Person, button = "Continue with Google") {
   const [popup] = await Promise.all([

@@ -194,7 +194,11 @@ test("what is left of a half-deleted account still belongs to one person", async
     await assertFails(deleteDoc(doc(other, record)));
     await assertFails(getDoc(doc(other, record)));
   }
+  // An agreement is never written over, so the old one goes before the same person starts again.
+  const again = () => together(as(who), [home, account()], [record, terms()]);
+  await assertFails(again());
   await assertSucceeds(deleteDoc(doc(as(who), record)));
+  await assertSucceeds(again());
 });
 
 test("a trip that has gone wrong is turned away", async () => {

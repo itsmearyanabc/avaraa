@@ -13,7 +13,7 @@ import { Choices, CitySelect, Field, Range } from "@/components/ui/form";
 import { cities } from "@/data/cities";
 import { moods } from "@/data/moods";
 import { useMe } from "@/hooks/use-account";
-import { HAS_ACCOUNTS } from "@/lib/accounts";
+import { HAS_ACCOUNTS, UNREACHABLE } from "@/lib/accounts";
 import { money, plural } from "@/lib/format";
 import { profileSchema } from "@/lib/schemas";
 import { useAvara } from "@/store";
@@ -78,7 +78,10 @@ function Name({ user }: { user: User }) {
       noValidate
       onSubmit={handleSubmit(async ({ name }) => {
         setFault(undefined);
-        const r = await (await import("@/services")).api.auth.rename(name);
+        const r = await import("@/services").then(
+          ({ api }) => api.auth.rename(name),
+          () => UNREACHABLE,
+        );
         if (!r.ok) return setFault(r.message);
         setUser(r.data);
         reset({ name });

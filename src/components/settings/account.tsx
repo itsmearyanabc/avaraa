@@ -2,8 +2,9 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Download, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { DeleteAccount } from "@/components/account/delete-account";
+import { DownloadCopy } from "@/components/account/download-copy";
 import { Fault } from "@/components/account/fault";
 import { NoAccounts } from "@/components/account/no-accounts";
 import { SignOut } from "@/components/account/sign-out";
@@ -12,9 +13,9 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Failure, Skeletons } from "@/components/ui/feedback";
 import { useMe } from "@/hooks/use-account";
 import { listOf } from "@/lib/format";
-import { takeOut } from "@/lib/take-out";
 import { api } from "@/services";
 import { useAvara } from "@/store";
+import { check } from "@/store/late";
 import type { AccountDetails, ConsentRecord, User } from "@/types";
 import { EDITIONS } from "@/data/legal";
 
@@ -150,6 +151,8 @@ function Mine({ user }: { user: User }) {
     queryKey: ["account", user.id],
     queryFn: () => api.account.details(user.id),
     staleTime: 0,
+    // Never remembered between visits, or an old name would be put back over a new one.
+    gcTime: 0,
   });
   const fresh = data?.ok ? data.data.user : null;
   // The name may have been changed on another device.
@@ -197,7 +200,7 @@ function Mine({ user }: { user: User }) {
             look="paper"
             className="mt-4"
             disabled={state === "saving" || state === "opening"}
-            onClick={() => void import("@/store/sync").then((m) => m.check())}
+            onClick={() => void check()}
           >
             <RefreshCw size={17} strokeWidth={2.4} aria-hidden /> Check now
           </Button>
@@ -225,9 +228,7 @@ function Mine({ user }: { user: User }) {
           all away, here and there.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Button look="paper" onClick={() => void takeOut()}>
-            <Download size={18} strokeWidth={2.3} aria-hidden /> Download a copy
-          </Button>
+          <DownloadCopy />
           {data?.ok && <DeleteAccount user={user} ways={data.data.ways} />}
         </div>
       </section>
