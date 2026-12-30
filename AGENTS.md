@@ -9,13 +9,15 @@ A travel planner for India that looks like a paper scrapbook. It is a frontend o
 - **Promise safety.** A place is never "safe" or "risk-free".
 - **Touch the logo.** Use `<AvaraLogo />`. Don't redraw it, recolour it or set the name in type.
 - **Put a secret in this repository.** Everything here reaches the browser.
-- **Load anything from another company's server**, such as a picture, font or script. A test fails if you do.
+- **Contact another company's server.** A test fails if you do. The one exception is Firebase, and only once someone uses an account: the addresses are in `src/services/firebase/project.ts`.
+- **Let a test or a script sign in to the live Firebase project.** Use the emulators. See `ACCOUNTS.md`.
 - **Add a photograph without its credit.** The steps are at the end of `ASSET_CREDITS.md`.
-- **Publish without being asked.** `npm run deploy` changes the public site on Firebase, and a push to `main` changes the copy on GitHub Pages.
+- **Publish without being asked.** `npm run deploy` changes the public site on Firebase, `npm run deploy:rules` changes who can read people's data, and a push to `main` changes the copy on GitHub Pages.
 
 ## Always
 
-- Get listings through `api` in `src/services`. Never import `src/services/mock` from a component.
+- Get listings and accounts through `api` in `src/services`. Never import `src/services/mock` or `src/services/firebase` from a component.
+- Keep everything working for someone who isn't signed in, and true in both builds: with accounts and without. `HAS_ACCOUNTS` in `src/lib/accounts.ts` says which one this is.
 - Link to a trip with `tripHref(id)`, and wrap addresses in CSS, SVG images and plain forms in `asset()`. Otherwise the published version breaks.
 - Lime means "do this" or "chosen". Decoration is stepped like stop motion, and controls are smooth. See `ANIMATION_GUIDELINES.md`.
 - Set prices in DM Sans. The display face has no ₹.
@@ -33,6 +35,12 @@ If you touched addresses, pictures or trip pages, also check the static version:
 
 ```bash
 npm run build:static && NEXT_PUBLIC_STATIC=1 PORT=3400 npm test
+```
+
+If you touched accounts, the store or `firestore.rules`, run the tests with the emulators as well:
+
+```bash
+NEXT_PUBLIC_FIREBASE_EMULATOR=1 npm run build && NEXT_PUBLIC_FIREBASE_EMULATOR=1 npm test
 ```
 
 Then look at the page on a phone and a desktop. The tests can't tell whether it is ugly.

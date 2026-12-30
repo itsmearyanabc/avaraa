@@ -34,7 +34,9 @@ npm start
 | `npm run build`, then `npm start` | Finished build, and a server for it |
 | `npm run build:static`, then `npm run start:static` | The version for hosts that only serve files. This is the one that is live |
 | `npm run deploy` | Builds that version and publishes it on Firebase |
-| `npm test` | Browser tests against the finished build. Run `npm run test:install` once first |
+| `npm run emulators` | A practice copy of the accounts service on your computer. See `ACCOUNTS.md` |
+| `npm run deploy:rules` | Publishes the rules that decide who may read what in an account |
+| `npm test` | Tests against the finished build. Run `npm run test:install` once first |
 | `npm run lint`, `npm run typecheck` | Code checks |
 | `npm run format` | Tidies code style |
 
@@ -47,6 +49,7 @@ All optional. Copy `.env.example` to `.env.local` to change them, then build aga
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | The site's public address, without a slash at the end. Used for link previews and the sitemap |
 | `NEXT_PUBLIC_BASE_PATH` | empty | Static version only: the folder it is served from, such as `/avaraa` |
 | `NEXT_PUBLIC_STATIC` | empty | Set to `1` by `build:static`. Set it yourself only when testing that version |
+| `NEXT_PUBLIC_FIREBASE_EMULATOR` | empty | Set to `1` to try accounts on your own computer |
 
 These values are visible to anyone who opens the site. Never put a password or key in one.
 
@@ -64,7 +67,7 @@ These values are visible to anyone who opens the site. Never put a password or k
 | Travel agencies and quotations | `/agencies`, `/agencies/[slug]` |
 | Bookings | `/bookings`, `/checkout` |
 | Saved scrapbook | `/saved` |
-| Account | `/sign-in`, `/sign-up`, `/profile`, `/settings`, `/settings/privacy`, `/settings/integrations` |
+| Account | `/sign-in`, `/sign-up`, `/forgot-password`, `/email-link`, `/profile`, `/settings`, `/settings/account`, `/settings/privacy`, `/settings/integrations` |
 | Support and legal | `/safety`, `/help`, `/privacy`, `/terms`, `/credits` |
 
 Every page is built. None is a placeholder. The partner and administration portals are separate projects.
@@ -80,14 +83,17 @@ Every page is built. None is a placeholder. The partner and administration porta
 - Sharing a trip as a link, a calendar file, text or a printed page
 - Settings, privacy choices, data download and erase
 
+**Built, and waiting to be switched on**
+
+- Accounts: sign-up and sign-in with an email address or Google, and the same trips on every device. `ACCOUNTS.md` lists the steps. Until then, signing up makes a demo profile and everything stays in one browser.
+
 **Sample, or not connected yet**
 
 - The 14 stays, 11 events and 7 agencies are invented, and labelled that way.
 - The planner follows rules. It isn't a language model.
 - Costs are estimates, not live prices.
-- Sign-in, payments, bookings, quotations, safety reports and partner forms check what you type, then say that nothing was sent.
+- Payments, bookings, quotations, safety reports and partner forms check what you type, then say that nothing was sent.
 - Reviews stay empty until real guests write some.
-- Everything is kept in one browser and doesn't follow you to another device.
 
 The 15 destinations are real, and the 47 city ideas use real public places. Their descriptions and costs were written for this demo, so have them checked before launch. The emergency numbers on `/safety` are real.
 
@@ -100,7 +106,7 @@ The site is live in two places:
 | Firebase, the main site | <https://avaraa.web.app> | When you run `npm run deploy` |
 | GitHub Pages, a second copy | <https://itsmearyanabc.github.io/avaraa/> | By itself, on every push to `main` |
 
-Both serve the static version. No server is running there, so trips open at `/trips/view?id=...`, and `/events` corrects its dates in the browser after loading. Trips are kept in the visitor's browser for one address at a time, so a trip saved on one copy doesn't show up on the other.
+Both serve the static version. No server is running there, so trips open at `/trips/view?id=...`, and `/events` corrects its dates in the browser after loading. Trips are kept in the visitor's browser for one address at a time, so a trip saved on one copy doesn't show up on the other. With accounts on, people who sign in to both see the same trips.
 
 ### Firebase
 
@@ -144,8 +150,12 @@ Run on 29 and 30 December 2026, on a Mac.
 
 | Check | Result |
 | --- | --- |
-| Browser tests, server version | 383 of 383 passed |
-| Browser tests, static version on Firebase's own local server | 383 of 383 passed |
+| Every test, server version | 424 of 424 passed |
+| Every test, static version on Firebase's own local server | 424 of 424 passed |
+| Every test with accounts on, against the emulators, server version | 489 of 489 passed |
+| Every test with accounts on, against the emulators, static version | 489 of 489 passed |
+| The security rules, with each of their 60 conditions switched off in turn | The tests noticed 58. The other two are doubled by the condition beside them |
+| One account on a laptop in Chromium and an iPhone-sized window in Safari's engine | Trips and notes went both ways. Sign-up, Google, email links and deletion worked |
 | The live Firebase site | All 72 pages and their redirects work. A trip planned, saved and shared on a phone and a desktop size, no errors |
 | Every page and link under `/avaraa`, as on GitHub Pages | 47 pages, 160 links, no errors |
 | Automated accessibility rules (WCAG 2.2 A and AA) | No violations on any page, on a phone or a desktop |
@@ -164,7 +174,7 @@ Speed, measured with Lighthouse on a slowed-down phone over slow 4G. These figur
 | Events | 98 | 2.1 s |
 | Date night | 98 | 1.8 s |
 
-The browser tests use Chromium. GitHub checks code style, types and the build, but doesn't run them, so run them yourself before pushing.
+The browser tests use Chromium. GitHub checks code style, types and the build, but doesn't run them, so run them yourself before pushing. Accounts have never been tried against the live Firebase project, only against its emulators.
 
 ## Known limitations
 
@@ -177,7 +187,7 @@ The browser tests use Chromium. GitHub checks code style, types and the build, b
 
 ## Before a real launch
 
-`API_INTEGRATION.md` has the full list. The big ones are accounts, payments through a licensed provider, live prices and availability, checking the businesses, delivering quotations, storing trips on a server, and a staffed inbox for safety reports.
+`API_INTEGRATION.md` has the full list. The big ones are switching accounts on, payments through a licensed provider, live prices and availability, checking the businesses, delivering quotations, and a staffed inbox for safety reports.
 
 ## More documents
 
@@ -186,6 +196,7 @@ The browser tests use Chromium. GitHub checks code style, types and the build, b
 | [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | How the code is organised |
 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Colour, type, paper, components, voice |
 | [ANIMATION_GUIDELINES.md](ANIMATION_GUIDELINES.md) | How things move |
+| [ACCOUNTS.md](ACCOUNTS.md) | Switching accounts on, what they hold, and the limits of the free plan |
 | [API_INTEGRATION.md](API_INTEGRATION.md) | Connecting a backend |
 | [ASSET_CREDITS.md](ASSET_CREDITS.md) | Photographs, fonts and their licences |
 | [AGENTS.md](AGENTS.md) | Rules for AI coding tools |

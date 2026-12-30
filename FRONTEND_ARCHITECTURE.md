@@ -1,6 +1,6 @@
 # Frontend architecture
 
-Pages are drawn ahead of time from typed data, so they can be read before any script runs. Filters live in the address, personal things live in the browser, and listings come through one `api` object that a real backend can replace.
+Pages are drawn ahead of time from typed data, so they can be read before any script runs. Filters live in the address. Personal things live in the browser, and in an account as well for people who have one. Listings come through one `api` object that a real backend can replace.
 
 ## Tools
 
@@ -10,6 +10,7 @@ Pages are drawn ahead of time from typed data, so they can be read before any sc
 | Tailwind CSS 4 | Layout and colour. Paper textures and movement are in `src/styles` |
 | TanStack Query | Fetches and caches listings |
 | Zustand | Keeps the visitor's own things in local storage |
+| Firebase Authentication and Firestore | Accounts. Downloaded only when someone uses one |
 | React Hook Form and Zod | Forms, validation, and checking anything that arrives from outside |
 | Motion | Dragging activities in the itinerary, and nothing else |
 | Lucide | Interface icons |
@@ -29,14 +30,17 @@ src/
     discovery/    Cards, maps and the save button, shared between pages
     ...           One folder per area: home, explore, planner, trips, stays, events and so on
   data/           Demonstration content as plain typed objects
-  services/       The api contract (types.ts) and the mock behind it
-  store/          The visitor's trips, saved places, settings
+  services/       The api contract (types.ts), the mock for listings, Firebase for accounts
+  store/          The visitor's trips, saved places, settings, and keeping them in step with an account
   hooks/          Shared hooks for the interface, listings, planner and address
   lib/            Plain functions: budget, planner, sharing, exports, dates, validation
   styles/         paper.css for materials, motion.css for movement
   types/          The data model
 tests/e2e/        Browser tests
+tests/unit/       Merging and syncing, without a browser
+tests/accounts/   Accounts and the security rules, against Firebase's emulators
 tools/            Static build, artwork scripts, asset credits
+firestore.rules   Who may read and write what in an account
 ```
 
 `lib`, `data` and `types` hold no React, so they can be tested or moved to a server as they are.
@@ -65,12 +69,34 @@ tools/            Static build, artwork scripts, asset credits
 | --- | --- | --- |
 | Filters, tabs, chosen city | The address, through `useUrlState` | A filtered page can be bookmarked, shared and reached with the back button |
 | Trips, saved places, chats, bookings, settings | `useAvara` in `src/store`, saved as `avara-demo` | It has to survive a reload without an account |
+| Trips, saved places, outings and settings of someone with an account | The same store, and Firestore | They have to be on every device |
 | Listings | TanStack Query, five minutes | They belong to the backend |
 | Open menus, half-typed text | The component | Nobody else needs it |
 
 The store loads after the first paint (`skipHydration`), so the page never disagrees with the HTML it arrived as. Check `hydrated` before saying "you have no trips".
 
 `<UrlState>` is there because calling `useSearchParams` directly in a page would leave that whole page out of the ready-made HTML.
+
+## Accounts and sync
+
+`ACCOUNTS.md` is about switching accounts on and living with them. This is about the code.
+
+```
+components                    read and write the store, and call api.auth and api.account
+  -> store/index.ts           the browser's copy, and what it last agreed on with the account
+  -> store/sync.ts            decides what to send, what to take in, and when to try again
+  -> lib/library.ts           takes the store apart, compares, merges. Plain functions
+  -> services/firebase/       talks to Firebase, and turns its errors into sentences
+  -> firestore.rules          refuses everything that isn't your own
+```
+
+- **Off unless switched on.** `HAS_ACCOUNTS` in `lib/accounts.ts` is false until `services/firebase/project.ts` is filled in. Every sentence about where things are kept has to be true both ways.
+- **The browser's copy comes first.** Nothing on screen waits for the network. `sync.ts` only starts while someone is signed in, from `components/layout/providers.tsx`.
+- **Each piece carries a fingerprint of what was last agreed.** Comparing three things (here, there, last agreed) tells an edit from a deletion, and one side's change from a clash. A clash keeps both versions.
+- **One tab does the sending.** Tabs share the store through local storage, and the tab where something changed sends it.
+- **Firebase loads late.** `services/firebase/index.ts` holds only stubs. The sign-in code, the database code and Google's part are three separate downloads, and Google's servers are contacted only by the last.
+- **What comes back is checked.** `shapes.ts` reads every document with Zod before it reaches the store, like a shared link. A trip it can't read stays in the account, and the page offers to reload.
+- **A change to the shape of the data** needs a new `VERSION` in `shapes.ts`, a way to read the old one, and the same change in `firestore.rules`.
 
 ## The planner
 
@@ -118,7 +144,7 @@ Three helpers in `src/lib/site.ts` keep both working:
 - Photographs always have a size, a description, a focus point and a blurred stand-in (`src/data/photos.ts`), so nothing jumps while loading.
 - Artwork far down a page waits until the first load is finished (`.defer`).
 - Fonts are served from the site. The Hindi and handwriting files are fetched only when a page uses them.
-- Nothing is requested from another company's server. A test checks this.
+- Nothing is requested from another company's server, except Firebase for people who use an account. Two tests check this.
 
 ## Accessibility
 
@@ -139,9 +165,23 @@ Three helpers in `src/lib/site.ts` keep both working:
 | `planning.spec.ts` | Making, editing, saving, sharing and exporting trips |
 | `discovery.spec.ts` | Search, filters, maps, saving, nearby, date night |
 | `market.spec.ts` | Stays, events, agencies, checkout, and that nothing claims to be real |
-| `account.spec.ts` | Sign-in, settings, erasing data, forms, privacy |
+| `account.spec.ts` | The demo profile, settings, erasing data, forms, privacy |
 
 Tests run against a finished build, in Chromium, as a desktop and as a phone. `fixture.ts` prepares a browser with trips, bookings and saved places, so used screens are checked as well as empty ones.
+
+`tests/unit` runs with them. `sync.spec.ts` plays hundreds of random stories of three browsers sharing an account, with lost connections, closed pages and edits on both sides, and checks that nothing anybody made is ever lost.
+
+With `NEXT_PUBLIC_FIREBASE_EMULATOR=1`, these run too:
+
+| File in `tests/accounts` | Covers |
+| --- | --- |
+| `rules.spec.ts` | What the database refuses, asked directly and around the app |
+| `signing-in.spec.ts` | Sign-up, sign-in, Google, password reset, confirming an email, sign-ups cut off halfway |
+| `two-browsers.spec.ts` | A laptop and a phone with one account: saving, editing, deleting, both at once |
+| `in-step.spec.ts` | Lost connections, moving in, signing out, a second person on the same browser |
+| `leaving.spec.ts` | Download, consent records, deletion |
+| `outside.spec.ts` | Which outside addresses are contacted, and when |
+| `accessibility.spec.ts` | axe rules and small screens for everything only people with an account see |
 
 ## Common changes
 
@@ -149,4 +189,4 @@ Tests run against a finished build, in Chromium, as a desktop and as a phone. `f
 
 **Add a page.** Create `src/app/<name>/page.tsx`, open it with `<PageHead>` and `<Sheet>`, and add the address to `ROUTES` in `tests/e2e/helpers.ts`. That puts it through the page, width and accessibility tests.
 
-**Add something the visitor keeps.** Add the type to `src/types`, a field and actions to the store, and include it in the data download in `components/settings/general.tsx`.
+**Add something the visitor keeps.** Add the type to `src/types`, a field and actions to the store, and include it in the data download in `lib/take-out.ts`. To put it in the account as well, follow `outings` through `lib/library.ts`, `services/firebase/shapes.ts` and `firestore.rules`.

@@ -58,6 +58,7 @@ The outline of India in \`src/data/india-map.ts\` comes from [Natural Earth](htt
 | --- | --- |
 | Bagel Fat One, DM Sans, Kalam, Hind | SIL Open Font Licence 1.1. Downloaded from Google Fonts when the site is built, then served from the site itself |
 | Lucide icons | ISC |
+| Google's "G" in \`src/components/account/google-button.tsx\` | Google's trademark. Used only on the button that signs people in with Google, unchanged and on white, as [its rules for that button](https://developers.google.com/identity/branding-guidelines) ask |
 
 ## Photographs
 

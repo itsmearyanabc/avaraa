@@ -90,6 +90,8 @@ Every illustration is lit from the top left. Keep that if you add one.
 | `.slip` | Selectable paper slip for filters and choices. Selected is lime with a teal outline |
 | `.field` | Inputs and selects, 48px tall |
 | `Field` | Label, hint and error wired together for screen readers |
+| `Tick`, `PasswordField`, `Fault` | In `components/account`: a sentence to agree to, a password that can be shown, and what went wrong with a whole form |
+| `SyncNote` | One line about where someone's things are kept. Grey when all is well, ink with a coral icon when something needs doing |
 | `Choices`, `Checks`, `Stepper`, `Range`, `SwitchRow` | Built on native inputs |
 | `Dialog` | Native `<dialog>`. Centred on desktop, a sheet from the bottom on phones |
 | `Tabs`, `Menu`, `FilterSelect` | Keyboard support included |
