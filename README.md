@@ -94,6 +94,7 @@ Every page is built. None is a placeholder. The partner and administration porta
 - Costs are estimates, not live prices.
 - Payments, bookings, quotations, safety reports and partner forms check what you type, then say that nothing was sent.
 - Reviews stay empty until real guests write some.
+- The Android and iPhone apps don't exist yet, and the homepage says they are coming.
 
 The 15 destinations are real, and the 47 city ideas use real public places. Their descriptions and costs were written for this demo, so have them checked before launch. The emergency numbers on `/safety` are real.
 
@@ -144,16 +145,20 @@ npm start
 
 Put it behind HTTPS.
 
+### The day the apps come out
+
+Paste the two store addresses into `src/lib/app-links.ts` and publish. The "Coming" tickets on the homepage turn into download links by themselves, one store at a time.
+
 ## Test results
 
 Run on 29 and 30 December 2026, on a Mac.
 
 | Check | Result |
 | --- | --- |
-| Every test, server version | 430 of 430 passed |
-| Every test, static version on Firebase's own local server | 430 of 430 passed |
-| Every test with accounts on, against the emulators, server version | 501 of 501 passed |
-| Every test with accounts on, against the emulators, static version | 501 of 501 passed |
+| Every test, server version | 440 of 440 passed |
+| Every test, static version on Firebase's own local server | 440 of 440 passed |
+| Every test with accounts on, against the emulators, server version | 511 of 511 passed |
+| Every test with accounts on, against the emulators, static version | 511 of 511 passed |
 | The security rules, with each of their 60 conditions switched off in turn | The tests noticed 58. The other two are doubled by the condition beside them |
 | One account on a laptop in Chromium and an iPhone-sized window in Safari's engine | Trips and notes went both ways. Sign-up, Google, email links and deletion worked |
 | The live Firebase site | All 72 pages and their redirects work. A trip planned, saved and shared on a phone and a desktop size, no errors |

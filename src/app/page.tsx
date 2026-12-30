@@ -1,3 +1,4 @@
+import { AppDownload } from "@/components/home/app-download";
 import { ClosingScene } from "@/components/home/closing-scene";
 import { DestinationShowcase } from "@/components/home/destination-showcase";
 import { EventShowcase } from "@/components/home/event-showcase";
@@ -19,6 +20,7 @@ export default function Home() {
       <EventShowcase />
       <TravelModes />
       <TrustSection />
+      <AppDownload />
       <ClosingScene />
     </>
   );
