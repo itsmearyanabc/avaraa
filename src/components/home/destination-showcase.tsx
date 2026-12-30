@@ -24,12 +24,10 @@ export function DestinationShowcase() {
     <section aria-labelledby="places-title" className="grain relative bg-sky pt-12 pb-24 lg:pt-16 lg:pb-36">
       <Edge colour="sky" flip />
       <div className="wrap">
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
-          <h2 id="places-title" className="h-xl max-w-[12ch] text-teal">
-            Places worth packing for.
-          </h2>
-          <p className="max-w-xs pb-1 text-lg">Rough costs are per person on the ground, before you add travel.</p>
-        </div>
+        <h2 id="places-title" className="h-xl max-w-[12ch] text-teal">
+          Places worth packing for.
+        </h2>
+        <p className="mt-4 max-w-xl text-lg">Rough costs are per person on the ground, before you add travel.</p>
       </div>
       {/* One set of cards: a swipeable stack on phones, a scrapbook spread on large screens. */}
       <div className="wrap max-lg:max-w-none max-lg:px-0">

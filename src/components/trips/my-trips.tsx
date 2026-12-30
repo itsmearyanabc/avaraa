@@ -6,6 +6,8 @@ import { Empty, Skeletons } from "@/components/ui/feedback";
 import { Tabs } from "@/components/ui/tabs";
 import { useArrival } from "@/hooks/use-account";
 import { useUrlState } from "@/hooks/use-url-state";
+import { plural } from "@/lib/format";
+import { tier, totals } from "@/lib/travels";
 import { stageOf } from "@/lib/trip-stage";
 import { useAvara } from "@/store";
 import type { Trip } from "@/types";
@@ -133,15 +135,35 @@ export function MyTrips() {
       ),
     completed: () =>
       done.length ? (
-        <ul className="grid gap-x-8 gap-y-12 pt-5 sm:grid-cols-2 lg:grid-cols-3">
-          {done.map((t, i) => (
-            <li key={t.id}>
-              <MemoryCard trip={t} tilt={TILT[i % 4]} tape={TAPE[i % 4]} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="mb-9 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-b-2 border-dashed border-line pb-7">
+            <p className="text-lg">
+              <strong className="text-teal">{tier(done.length).name}.</strong> {plural(done.length, "trip")} and{" "}
+              {plural(totals(done).days, "day")} away so far.
+            </p>
+            <ButtonLink href="/travels">See your badges</ButtonLink>
+          </div>
+          <ul className="grid gap-x-8 gap-y-12 pt-5 sm:grid-cols-2 lg:grid-cols-3">
+            {done.map((t, i) => (
+              <li key={t.id}>
+                <MemoryCard trip={t} tilt={TILT[i % 4]} tape={TAPE[i % 4]} />
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
-        <Empty art="camera" title="No stories yet" action={<ButtonLink href="/explore">Find a place</ButtonLink>}>
+        <Empty
+          art="camera"
+          title="No stories yet"
+          action={
+            <>
+              <ButtonLink href="/explore">Find a place</ButtonLink>
+              <ButtonLink look="paper" href="/travels">
+                Add a past trip
+              </ButtonLink>
+            </>
+          }
+        >
           Trips move here once their last day has passed. Come back with sand in your shoes.
         </Empty>
       ),

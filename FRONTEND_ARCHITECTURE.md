@@ -124,6 +124,14 @@ A shared link carries the whole plan, compressed, after the `#`. Browsers don't 
 
 Trips also export as a calendar file, as text for a group chat, and as a printed page.
 
+## Trips so far
+
+`/travels` shows finished trips, totals, tiers and badges. All of it is worked out from the trips themselves in `src/lib/travels.ts`, and nothing extra is stored, so it follows someone to every device their trips do. A trip counts once its last day has passed. Trips added afterwards have no items in their days, which is how the visit counter knows to leave them out.
+
+Badges reward going, never spending. To add one, add it to `BADGES` with what it takes (`need`) and how to measure it (`have`).
+
+Share cards are drawn on a canvas in the browser (`src/lib/share-card.ts`), so nobody's photo is uploaded. They carry the place, the month and the length of a trip, and never a home city, an exact date, a price or a note. Our own photographs carry their credit on the card, because their licences ask for it.
+
 ## Two builds
 
 | | `npm run build` | `npm run build:static` |

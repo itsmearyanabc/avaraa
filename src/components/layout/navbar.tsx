@@ -18,6 +18,8 @@ export function Navbar() {
     saved = useAvara((s) => s.saved.length),
     user = useMe();
   const active = (h: string) => path === h || path.startsWith(`${h}/`);
+  /** Signing in and signing up are one errand, so either page lights the button up. */
+  const me = ["/sign-in", "/sign-up", "/forgot-password", "/profile"].some(active);
   return (
     <header className="on-dark sticky top-0 z-50 text-ivory">
       <a
@@ -64,7 +66,8 @@ export function Navbar() {
           <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5 lg:ml-0">
             <Link
               href="/saved"
-              className="icon-btn relative"
+              className={cx("icon-btn relative", active("/saved") && "bg-ivory/15 text-lime")}
+              aria-current={active("/saved") ? "page" : undefined}
               aria-label={saved ? `Saved places, ${saved}` : "Saved places"}
             >
               <Bookmark size={22} strokeWidth={2.2} />
@@ -76,16 +79,17 @@ export function Navbar() {
             </Link>
             <Link
               href={user ? "/profile" : "/sign-in"}
-              className="hidden min-h-11 items-center gap-2 rounded-lg px-2.5 font-semibold hover:bg-ivory/12 lg:flex"
-            >
-              {user ? (
-                <>
-                  <UserRound size={20} aria-hidden />
-                  {user.name.split(" ")[0]}
-                </>
-              ) : (
-                "Sign in"
+              aria-current={me ? "page" : undefined}
+              aria-label={user ? `${user.name.split(" ")[0]}, your profile` : "Sign in"}
+              className={cx(
+                "hidden min-h-11 min-w-11 items-center justify-center gap-2 rounded-[7px_10px_6px_11px] px-2.5 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 active:scale-[0.97] min-[22.5rem]:flex lg:px-4",
+                me
+                  ? "bg-ivory text-teal"
+                  : "hover:bg-ivory/12 hover:text-lime lg:shadow-[inset_0_0_0_2px_rgb(254_245_211/0.55)] lg:hover:shadow-[inset_0_0_0_2px_var(--color-lime)]",
               )}
+            >
+              <UserRound size={21} strokeWidth={2.2} aria-hidden />
+              <span className="hidden lg:inline">{user ? user.name.split(" ")[0] : "Sign in"}</span>
             </Link>
             <Link href="/plan" className="btn btn-sm px-3.5 sm:px-4">
               <span>
@@ -139,7 +143,11 @@ export function Navbar() {
               </li>
             ))}
           </ul>
-          <Link href={user ? "/profile" : "/sign-in"} className="btn btn-paper mt-6 w-full">
+          <Link
+            href={user ? "/profile" : "/sign-in"}
+            aria-current={me ? "page" : undefined}
+            className="btn btn-paper mt-6 w-full"
+          >
             {user ? `${user.name.split(" ")[0]}'s profile` : "Sign in"}
           </Link>
           <Art name="suitcase" className="mx-auto mt-8 h-32 w-auto" sizes="180px" />

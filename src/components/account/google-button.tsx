@@ -30,7 +30,9 @@ const Mark = () => (
 export function GoogleButton({
   onUser,
   onFault,
+  up,
 }: {
+  up?: boolean;
   onUser: (u: User) => void | Promise<void>;
   onFault: (message?: string) => void;
 }) {
@@ -62,8 +64,13 @@ export function GoogleButton({
         onClick={() => void go()}
         className="btn btn-paper w-full border border-[#747775] bg-white! text-[#1f1f1f]!"
       >
-        <Mark /> Continue with Google
+        <Mark /> {up ? "Sign up with Google" : "Sign in with Google"}
       </button>
+      {!api.auth.connected && (
+        <p className="mt-2.5 text-[0.9375rem] text-ink-soft">
+          Google isn&rsquo;t switched on yet. Until it is, the form below makes a demo profile on this device.
+        </p>
+      )}
       <p role="status" className="text-[0.9375rem] text-ink-soft">
         {waiting && (
           <span className="mt-2 block">Finish in Google&rsquo;s window. If you closed it, press the button again.</span>

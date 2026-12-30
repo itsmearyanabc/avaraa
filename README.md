@@ -60,7 +60,7 @@ These values are visible to anyone who opens the site. Never put a password or k
 | Home | `/` |
 | Explore and destination guides | `/explore`, `/destinations/[slug]` |
 | Trip planner | `/plan` |
-| Trips | `/my-trips`, `/trips/[id]`, `/trips/shared` |
+| Trips | `/my-trips`, `/trips/[id]`, `/trips/shared`, `/travels` |
 | Close to home | `/nearby`, `/date-night` |
 | Stays | `/stays`, `/stays/[slug]` |
 | Events | `/events`, `/events/[slug]` |
@@ -152,10 +152,10 @@ Run on 29 and 30 December 2026, on a Mac.
 
 | Check | Result |
 | --- | --- |
-| Every test, server version | 445 of 445 passed |
-| Every test, static version on Firebase's own local server | 445 of 445 passed |
-| Every test with accounts on, against the emulators, server version | 524 of 524 passed |
-| Every test with accounts on, against the emulators, static version | 524 of 524 passed |
+| Every test, server version | 481 of 481 passed |
+| Every test, static version on Firebase's own local server | 481 of 481 passed |
+| Every test with accounts on, against the emulators, server version | 560 of 560 passed |
+| Every test with accounts on, against the emulators, static version | 560 of 560 passed |
 | The security rules, with each of their 60 conditions switched off in turn | The tests noticed 58. The other two are doubled by the condition beside them |
 | One account on a laptop in Chromium and an iPhone-sized window in Safari's engine | Trips and notes went both ways. Sign-up, Google, email links and deletion worked |
 | The live Firebase site | All 72 pages and their redirects work. A trip planned, saved and shared on a phone and a desktop size, no errors |

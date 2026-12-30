@@ -7,15 +7,7 @@ import { FlightPath } from "@/components/brand/flight";
 import { Print } from "@/components/brand/print";
 import { Scene } from "@/components/brand/scene";
 import { PlanningNote } from "./planning-note";
-
-const PROMPTS = [
-  ["Take me to the beach", "/plan?q=Take+me+to+the+beach+for+3+days"],
-  ["Plan a weekend escape", "/plan?q=Plan+a+weekend+escape"],
-  ["Surprise me", "/plan?q=Surprise+me"],
-  ["Plan a date", "/date-night"],
-  ["I want mountains", "/plan?q=I+want+mountains,+4+days"],
-  ["Something near me", "/nearby"],
-];
+import { PromptBelt } from "./prompt-belt";
 
 /** A paper-cut beach, built in layers from sky to sand. Real photographs are taped on top. */
 export function VacationHero() {
@@ -93,13 +85,7 @@ export function VacationHero() {
             From spontaneous plans to unforgettable getaways. Let&rsquo;s find somewhere to go.
           </p>
           <PlanningNote className="mt-9 max-w-[39rem] lg:mt-8" />
-          <div className="mt-5 -mr-4 flex gap-2 overflow-x-auto pr-4 pb-2 scrollbar-none sm:mr-0 sm:flex-wrap sm:overflow-visible lg:max-w-[42rem]">
-            {PROMPTS.map(([l, h]) => (
-              <Link key={l} href={h} className="slip shrink-0 shadow-[0_3px_8px_-3px_rgb(6_38_40/.5)]!">
-                {l}
-              </Link>
-            ))}
-          </div>
+          <PromptBelt className="mt-5 lg:max-w-[42rem]" />
           <Link href="/explore" className="btn btn-paper btn-sm mt-3 w-fit">
             Explore places <ArrowRight size={18} strokeWidth={2.6} aria-hidden />
           </Link>

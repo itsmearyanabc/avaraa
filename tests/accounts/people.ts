@@ -174,7 +174,7 @@ export async function hollowOut(email: string) {
 }
 
 /** Google's window, as the emulator imitates it. */
-export async function continueWithGoogle(page: Page, p: Person, button = "Continue with Google") {
+export async function continueWithGoogle(page: Page, p: Person, button: string | RegExp = /with Google/) {
   const [popup] = await Promise.all([
     page.waitForEvent("popup"),
     page.getByRole("button", { name: button, exact: true }).click(),

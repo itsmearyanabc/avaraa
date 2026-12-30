@@ -23,8 +23,12 @@ export function visitToNote(
   if (!s.account || !s.user) return null;
   const day = dayOf(now),
     counting = s.privacy.analytics,
-    // An idea that was never kept isn't a plan.
-    trips = counting ? s.trips.filter((t) => t.status !== "draft" && /^[\w-]{1,200}$/.test(t.id)).map(outline) : [],
+    // An idea that was never kept isn't a plan, and neither is a trip taken before Avara, which has nothing planned in it.
+    trips = counting
+      ? s.trips
+          .filter((t) => t.status !== "draft" && t.days.some((d) => d.items.length) && /^[\w-]{1,200}$/.test(t.id))
+          .map(outline)
+      : [],
     steps: Visit["steps"] = counting
       ? [
           ...(s.saved.length ? (["save"] as const) : []),

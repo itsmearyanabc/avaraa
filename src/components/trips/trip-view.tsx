@@ -2,7 +2,19 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MotionConfig } from "motion/react";
-import { CalendarPlus, Check, Copy, Download, FileText, Pencil, Printer, Share2, Trash2, X } from "lucide-react";
+import {
+  CalendarPlus,
+  Check,
+  Copy,
+  Download,
+  FileText,
+  ImageIcon,
+  Pencil,
+  Printer,
+  Share2,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Unreachable } from "@/components/account/sync-note";
 import { Edge } from "@/components/brand/art";
 import { BudgetCard } from "@/components/planner/budget-card";
@@ -10,6 +22,8 @@ import { Days } from "@/components/planner/day-timeline";
 import { AddThing, TripSettings } from "@/components/planner/trip-dialogs";
 import { SaveTrip } from "@/components/planner/journal";
 import { TripMap } from "@/components/planner/trip-map";
+import { ShareCard } from "@/components/travels/share-card";
+import { tripSubject } from "@/components/travels/subjects";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DemoTag, Empty } from "@/components/ui/feedback";
@@ -21,6 +35,7 @@ import { HAS_ACCOUNTS } from "@/lib/accounts";
 import { download, fileName, tripCalendar, tripText } from "@/lib/export";
 import { cx, isSample, uid } from "@/lib/format";
 import { editTrip } from "@/lib/planner/edit";
+import type { Subject } from "@/lib/share-card";
 import { tripHref } from "@/lib/site";
 import { stageOf } from "@/lib/trip-stage";
 import { useAvara } from "@/store";
@@ -52,6 +67,7 @@ export function TripView({ id }: { id: string | null }) {
     router = useRouter();
   const [editing, setEditing] = useState(false),
     [share, setShare] = useState(false),
+    [card, setCard] = useState<Subject | null>(null),
     [settings, setSettings] = useState(false),
     [adding, setAdding] = useState<ItineraryDay | null>(null),
     [sure, setSure] = useState(false),
@@ -122,7 +138,9 @@ export function TripView({ id }: { id: string | null }) {
     edit((t) => ({ ...t, notes: [{ id: uid("n"), text, at: new Date().toISOString() }, ...t.notes] }));
     setNote("");
   };
-  const done = stageOf(trip) === "completed";
+  const done = stageOf(trip) === "completed",
+    // Added afterwards, with nothing planned in it. A budget and a packing list would be guesses about the past.
+    blank = done && !trip.days.some((d) => d.items.length);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -138,6 +156,11 @@ export function TripView({ id }: { id: string | null }) {
             <Button small look="paper" onClick={() => setShare(true)}>
               <Share2 size={17} strokeWidth={2.4} aria-hidden /> Share
             </Button>
+            {done && (
+              <Button small look="paper" onClick={() => setCard(tripSubject(trip))}>
+                <ImageIcon size={17} strokeWidth={2.4} aria-hidden /> Make a card
+              </Button>
+            )}
             <Menu
               label="Export"
               icon={<Download size={17} strokeWidth={2.4} aria-hidden />}
@@ -233,42 +256,50 @@ export function TripView({ id }: { id: string | null }) {
                 <h2 className="h-md mb-3 text-teal">The route</h2>
                 <TripMap trip={trip} />
               </section>
-              <section className="sheet relative break-inside-avoid-page p-5 print:px-0">
-                <h2 className="h-md mb-3 text-teal">What it comes to</h2>
-                <BudgetCard trip={trip} />
-              </section>
+              {!blank && (
+                <section className="sheet relative break-inside-avoid-page p-5 print:px-0">
+                  <h2 className="h-md mb-3 text-teal">What it comes to</h2>
+                  <BudgetCard trip={trip} />
+                </section>
+              )}
             </aside>
           </div>
         </div>
       </section>
 
-      <section className="grain relative bg-sand pt-10 pb-20 lg:pt-14 lg:pb-28 print:hidden">
-        <Edge colour="sand" />
-        <div className="wrap">
-          <h2 className="h-lg text-teal">Where you&rsquo;ll sleep</h2>
-          <p className="mt-2 mb-7 max-w-2xl">
-            Nothing is booked. These are sample stays that match the comfort level you chose.
-          </p>
-          <TripStops trip={trip} />
-        </div>
-      </section>
+      {!blank && (
+        <section className="grain relative bg-sand pt-10 pb-20 lg:pt-14 lg:pb-28 print:hidden">
+          <Edge colour="sand" />
+          <div className="wrap">
+            <h2 className="h-lg text-teal">Where you&rsquo;ll sleep</h2>
+            <p className="mt-2 mb-7 max-w-2xl">
+              Nothing is booked. These are sample stays that match the comfort level you chose.
+            </p>
+            <TripStops trip={trip} />
+          </div>
+        </section>
+      )}
 
       <section className="grain relative bg-ivory pt-10 pb-20 lg:pt-14 lg:pb-28">
         <Edge colour="ivory" flip />
         <div className="wrap">
-          <div className="print:hidden">
-            <h2 className="h-lg mb-7 text-teal">Pack a little</h2>
-            <PackingList
-              trip={trip}
-              onToggle={(p) =>
-                edit((t) => ({
-                  ...t,
-                  packed: t.packed.includes(p) ? t.packed.filter((x) => x !== p) : [...t.packed, p],
-                }))
-              }
-            />
-          </div>
-          <h2 className={cx("h-lg mt-16 text-teal print:mt-0", !trip.notes.length && "print:hidden")}>Notes to self</h2>
+          {!blank && (
+            <div className="print:hidden">
+              <h2 className="h-lg mb-7 text-teal">Pack a little</h2>
+              <PackingList
+                trip={trip}
+                onToggle={(p) =>
+                  edit((t) => ({
+                    ...t,
+                    packed: t.packed.includes(p) ? t.packed.filter((x) => x !== p) : [...t.packed, p],
+                  }))
+                }
+              />
+            </div>
+          )}
+          <h2 className={cx("h-lg text-teal print:mt-0", !blank && "mt-16", !trip.notes.length && "print:hidden")}>
+            Notes to self
+          </h2>
           <form
             className="mt-5 flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-end print:hidden"
             onSubmit={(e) => {
@@ -327,6 +358,7 @@ export function TripView({ id }: { id: string | null }) {
       </section>
 
       <ShareDialog trip={trip} open={share} onClose={() => setShare(false)} />
+      <ShareCard subject={card} onClose={() => setCard(null)} />
       <TripSettings trip={trip} edit={edit} open={settings} onClose={() => setSettings(false)} />
       <AddThing trip={trip} day={adding} edit={edit} onClose={() => setAdding(null)} />
       <Dialog open={sure} onClose={() => setSure(false)} title="Delete this trip?">

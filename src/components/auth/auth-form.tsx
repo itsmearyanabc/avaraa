@@ -181,15 +181,11 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
     );
   return (
     <>
-      {real && (
-        <>
-          <Unfinished />
-          <GoogleButton onUser={arrive} onFault={setFault} />
-          <p className="my-6 flex items-center gap-4 text-ink-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-            or with your email
-          </p>
-        </>
-      )}
+      {real && <Unfinished />}
+      <GoogleButton onUser={arrive} onFault={setFault} up={up} />
+      <p className="my-6 flex items-center gap-4 text-ink-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+        or with your email
+      </p>
       {/* Until scripts are running the button stays off and the method is POST, so a password can never end up in the address bar. */}
       <form noValidate method="post" onSubmit={submit} className="space-y-5">
         {up && (

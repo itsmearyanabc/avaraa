@@ -73,6 +73,7 @@ Defined in `src/styles/paper.css`.
 | `<Art>` | A paper illustration from the paper studio |
 | `<Strip>` | A tiling band: waves, crowd, skyline |
 | `<PassportStamp>`, `<Postmark>` | Ink stamps |
+| `<BadgePatch>` | A cloth patch for a badge, or its stitching until it's earned |
 | `<Doodle>` | Hand-drawn strokes: underline, circle, arrow, star and others |
 | `.ticket` | Punched notches cut with a mask, so it works on any background |
 

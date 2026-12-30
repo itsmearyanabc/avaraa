@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, Ellipsis, PencilLine, Trash2 } from "lucide-react";
+import { CalendarX2, Copy, Ellipsis, PencilLine, Trash2 } from "lucide-react";
 import { Tape } from "@/components/brand/art";
 import { Photo } from "@/components/brand/print";
 import { tripDates } from "@/components/planner/journal";
@@ -13,7 +13,7 @@ import { packingFor } from "@/data/packing";
 import { computeBudget } from "@/lib/budget";
 import { cx, dayLabel, money, parseDay, plural } from "@/lib/format";
 import { tripHref } from "@/lib/site";
-import { countdown } from "@/lib/trip-stage";
+import { countdown, stageOf } from "@/lib/trip-stage";
 import { useAvara } from "@/store";
 import type { Outing, Trip } from "@/types";
 
@@ -48,6 +48,19 @@ export function TripMenu({ trip }: { trip: Trip }) {
             toast("Copied to your drafts");
           },
         },
+        ...(stageOf(trip) === "completed"
+          ? [
+              {
+                label: "I didn't go",
+                hint: "Moves it to Saved plans",
+                icon: <CalendarX2 size={19} aria-hidden />,
+                run: () => {
+                  upsert({ ...trip, status: "saved", startDate: undefined });
+                  toast("Moved to Saved plans. Next time.", { label: "Undo", run: () => upsert(trip) });
+                },
+              },
+            ]
+          : []),
         {
           label: "Delete",
           danger: true,

@@ -21,6 +21,7 @@ export const ROUTES = [
   "/agencies/northbound-co",
   "/saved",
   "/my-trips",
+  "/travels",
   "/trips/shared",
   "/bookings",
   "/checkout",

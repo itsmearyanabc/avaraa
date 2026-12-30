@@ -102,6 +102,14 @@ export function Passport() {
           className="pointer-events-none absolute inset-y-0 left-0 z-[2] hidden w-10 bg-gradient-to-r from-[rgb(6_38_40/.22)] to-transparent md:block"
         />
         <h2 className="sr-only">Stamps</h2>
+        {stamps.length > 0 && (
+          <Link
+            href="/travels"
+            className="link absolute right-5 bottom-2 z-[3] inline-flex min-h-11 items-center font-semibold text-teal"
+          >
+            Trips and badges
+          </Link>
+        )}
         {stamps.length ? (
           <ul className="absolute inset-4 sm:inset-6">
             {stamps.map((t, i) => {

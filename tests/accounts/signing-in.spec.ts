@@ -192,7 +192,7 @@ test.describe("with Google", () => {
     await expect(page.getByRole("heading", { name: "One last thing, Asha" })).toBeVisible({ timeout: 15_000 });
     expect((await inAccount(asha.email))!.open).toBe(false);
     await page.getByRole("button", { name: "Stop, and forget me" }).click();
-    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /with Google/ })).toBeVisible();
     await expect.poll(() => inAccount(asha.email)).toBeNull();
 
     await continueWithGoogle(page, asha);
@@ -216,7 +216,7 @@ test.describe("with Google", () => {
     await ready(page);
     const [popup] = await Promise.all([
       page.waitForEvent("popup"),
-      page.getByRole("button", { name: "Continue with Google" }).click(),
+      page.getByRole("button", { name: /with Google/ }).click(),
     ]);
     await popup.close();
     await expect(page.getByText("If you closed it, press the button again.")).toBeVisible();

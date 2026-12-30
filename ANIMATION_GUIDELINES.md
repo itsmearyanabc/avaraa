@@ -34,6 +34,8 @@ Put these on artwork inside a `<Scene>`, always together with `loop`:
 | `a-spin` | Turns slowly, for the sun | 60s, 240 steps |
 | `a-twinkle` | Fades, for stars | 2.4s, 8 steps |
 
+The belt of ideas on the homepage (`.belt`, in `components/home/prompt-belt.tsx`) is the exception. Its slips are buttons, so it glides smoothly and slowly, and stops under a pointer, a finger or the keyboard. With motion off it is a row to scroll by hand. Don't build a second one: one moving row per page is plenty.
+
 Tune them with CSS variables: `--dur`, `--delay`, `--sway`, `--drift`, `--origin`.
 
 ```tsx

@@ -128,6 +128,7 @@ export const USED_ROUTES = [
   "/my-trips",
   "/my-trips?tab=drafts",
   "/my-trips?tab=completed",
+  "/travels",
   "/saved",
   "/saved?in=Someday",
   tripHref("trip-goa"),

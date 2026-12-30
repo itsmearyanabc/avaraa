@@ -6,6 +6,11 @@
       background-position: -220% 0;
     }
   }
+  @keyframes belt {
+    to {
+      transform: translateX(-50%);
+    }
+  }
   @keyframes tide {
     from {
       transform: translate3d(0, 0, 0);
@@ -177,6 +182,53 @@
   }
   .a-pop {
     animation: heart-pop 0.4s var(--ease-paper);
+  }
+
+  /* Buttons that travel. They can be pressed, so unlike decoration they move smoothly, and slowly enough to catch. */
+  .belt {
+    overflow: hidden;
+    padding-block: 0.375rem;
+    mask-image: linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 2rem), transparent);
+  }
+  .belt-run {
+    display: flex;
+    width: max-content;
+    animation: belt 32s linear infinite;
+  }
+  .belt ul {
+    display: flex;
+  }
+  .belt li {
+    margin-right: 0.5rem;
+  }
+  .belt:is(:hover, :active) .belt-run {
+    animation-play-state: paused !important;
+  }
+  /* Holding still, it is a plain row to scroll by hand. For the keyboard too, so the focused idea is always in view. */
+  .belt:has(:focus-visible),
+  :root[data-still="true"] .belt {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .belt:has(:focus-visible) .belt-run,
+  :root[data-still="true"] .belt-run {
+    animation: none;
+  }
+  .belt:has(:focus-visible) ul[aria-hidden],
+  :root[data-still="true"] .belt ul[aria-hidden] {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .belt {
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .belt-run {
+      animation: none;
+    }
+    .belt ul[aria-hidden] {
+      display: none;
+    }
   }
 
   /* A dotted route appearing stop by stop. */

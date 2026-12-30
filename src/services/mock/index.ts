@@ -171,7 +171,9 @@ export const mockApi: AvaraApi = {
     prepare() {},
     signIn: noAccounts,
     signUp: noAccounts,
-    google: noAccounts,
+    async google() {
+      return notConnected("Google sign-in isn't switched on yet, so nothing was sent. The form below still works.");
+    },
     current: noAccounts,
     watch: () => () => {},
     signOut: noAccounts,
