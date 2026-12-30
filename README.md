@@ -87,6 +87,7 @@ Every page is built. None is a placeholder. The partner and administration porta
 - Costs are estimates, not live prices.
 - Sign-in, payments, bookings, quotations, safety reports and partner forms check what you type, then say that nothing was sent.
 - Reviews stay empty until real guests write some.
+- The Android and iPhone apps don't exist yet, and the homepage says they are coming.
 - Everything is kept in one browser and doesn't follow you to another device.
 
 The 15 destinations are real, and the 47 city ideas use real public places. Their descriptions and costs were written for this demo, so have them checked before launch. The emergency numbers on `/safety` are real.
@@ -138,14 +139,18 @@ npm start
 
 Put it behind HTTPS.
 
+### The day the apps come out
+
+Paste the two store addresses into `src/lib/app-links.ts` and publish. The "Coming" tickets on the homepage turn into download links by themselves, one store at a time.
+
 ## Test results
 
 Run on 29 and 30 December 2026, on a Mac.
 
 | Check | Result |
 | --- | --- |
-| Browser tests, server version | 383 of 383 passed |
-| Browser tests, static version on Firebase's own local server | 383 of 383 passed |
+| Browser tests, server version | 393 of 393 passed |
+| Browser tests, static version on Firebase's own local server | 393 of 393 passed |
 | The live Firebase site | All 72 pages and their redirects work. A trip planned, saved and shared on a phone and a desktop size, no errors |
 | Every page and link under `/avaraa`, as on GitHub Pages | 47 pages, 160 links, no errors |
 | Automated accessibility rules (WCAG 2.2 A and AA) | No violations on any page, on a phone or a desktop |

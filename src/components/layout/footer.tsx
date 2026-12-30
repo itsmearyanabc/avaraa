@@ -17,6 +17,7 @@ const COLS = [
       ["Date planner", "/date-night"],
       ["Saved places", "/saved"],
       ["Travel agencies", "/agencies"],
+      ["Get the app", "/#app"],
     ],
   },
   {
