@@ -1,31 +1,15 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { tripHref } from "@/lib/site";
 import { USED_ROUTES, useUsedBrowser } from "./fixture";
-import { readThrough, ready, ROUTES } from "./helpers";
+import { accessible, readThrough, ready, ROUTES } from "./helpers";
 
-/** Automated WCAG 2.2 A and AA rules. They catch only part of what matters, so keyboard.spec.ts covers behaviour. */
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-
-export async function check(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  expect(
-    violations.map(
-      (v) =>
-        `${v.id} (${v.impact}): ${v.nodes
-          .slice(0, 4)
-          .map((n) => `${n.target.join(" ")} ${n.failureSummary?.split("\n")[1]?.trim() ?? ""}`)
-          .join(" | ")}`,
-    ),
-  ).toEqual([]);
-}
 async function audit(page: Page, route: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(route);
   await ready(page);
   await readThrough(page);
   await page.waitForTimeout(400);
-  await check(page);
+  await accessible(page);
 }
 
 for (const route of ROUTES) test(route, ({ page }) => audit(page, route));
@@ -62,6 +46,6 @@ test.describe("open dialogs", () => {
       await act(page);
       await expect(page.locator("dialog[open]")).toBeVisible();
       await page.waitForTimeout(450);
-      await check(page);
+      await accessible(page);
     });
 });

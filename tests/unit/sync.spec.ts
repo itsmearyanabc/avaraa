@@ -63,6 +63,7 @@ function cloud(roll: (n: number) => number) {
       details: async () => NO,
       consents: async () => NO,
       remove: async () => NO,
+      abandon: async () => NO,
     },
     trips: {
       list: () => read(() => ({ trips: [...trips.values()], unread: it.unread })),
@@ -212,6 +213,30 @@ test("a second device gets everything, and nothing is written when nothing has c
   expect(account.held).toEqual({ shelf: null, settings: null });
   laptop.close();
   phone.close();
+});
+
+test("editing a trip while it is being sent never makes a copy of it", async () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const roll = dice(seed),
+      account = cloud(roll),
+      laptop = browser(account),
+      t = newTrip("first");
+    laptop.state.upsertTrip(t);
+    laptop.join();
+    laptop.start();
+    await laptop.check();
+    for (const title of ["second", "third"]) {
+      laptop.state.upsertTrip({ ...t, title });
+      const going = laptop.check();
+      for (let k = roll(30); k > 0; k--) await null;
+      laptop.state.upsertTrip({ ...t, title: `${title}, and then some` });
+      await going;
+      await laptop.check();
+    }
+    expect(titles(laptop.state.trips), `seed ${seed}`).toEqual(["third, and then some"]);
+    expect(titles(account.trips.values()), `seed ${seed}`).toEqual(["third, and then some"]);
+    laptop.close();
+  }
 });
 
 test("an account set up again somewhere else never deletes what is here", async () => {

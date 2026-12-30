@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 /** Every kind of page once. Slugs stand in for their siblings, which share a template. */
@@ -25,10 +26,13 @@ export const ROUTES = [
   "/checkout",
   "/profile",
   "/settings",
+  "/settings/account",
   "/settings/privacy",
   "/settings/integrations",
   "/sign-in",
   "/sign-up",
+  "/forgot-password",
+  "/email-link",
   "/safety",
   "/help",
   "/privacy",
@@ -100,4 +104,20 @@ export async function headerIsClear(page: Page) {
       .map((el) => el.getAttribute("src") ?? el.outerHTML.slice(0, 80));
   });
   expect(covered, "artwork over the header's words").toEqual([]);
+}
+
+/** Automated WCAG 2.2 A and AA rules. They catch only part of what matters, so keyboard.spec.ts covers behaviour. */
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+
+export async function accessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  expect(
+    violations.map(
+      (v) =>
+        `${v.id} (${v.impact}): ${v.nodes
+          .slice(0, 4)
+          .map((n) => `${n.target.join(" ")} ${n.failureSummary?.split("\n")[1]?.trim() ?? ""}`)
+          .join(" | ")}`,
+    ),
+  ).toEqual([]);
 }

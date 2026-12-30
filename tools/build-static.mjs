@@ -20,6 +20,10 @@ const WIDTHS = [96, 192, 384, 640, 828, 1200, 1600];
 
 const flag = process.argv.indexOf("--site"),
   site = flag > 0 ? new URL(process.argv[flag + 1]) : null;
+if (site && process.env.NEXT_PUBLIC_FIREBASE_EMULATOR === "1") {
+  console.error("NEXT_PUBLIC_FIREBASE_EMULATOR=1 makes accounts that only work on this computer. Unset it to publish.");
+  process.exit(1);
+}
 
 const jobs = [];
 for (const folder of ["brand", "cutouts", "illustrations", "photographs"]) {

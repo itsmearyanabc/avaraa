@@ -13,6 +13,8 @@
     "build:static": "node tools/build-static.mjs",
     "start:static": "node tools/serve-static.mjs",
     "deploy": "npx -y firebase-tools@latest deploy --only hosting",
+    "deploy:rules": "npx -y firebase-tools@15 deploy --only firestore --project avaraa",
+    "emulators": "npx -y firebase-tools@15 emulators:start --only auth,firestore --project demo-avara",
     "lint": "eslint src tests tools playwright.config.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write src tests tools \"*.{ts,mjs}\"",
