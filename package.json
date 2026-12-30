@@ -12,6 +12,7 @@
     "start": "next start",
     "build:static": "node tools/build-static.mjs",
     "start:static": "node tools/serve-static.mjs",
+    "deploy": "npx -y firebase-tools@latest deploy --only hosting",
     "lint": "eslint src tests tools playwright.config.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write src tests tools \"*.{ts,mjs}\"",

@@ -11,11 +11,12 @@ A travel planner for India that looks like a paper scrapbook. It is a frontend o
 - **Put a secret in this repository.** Everything here reaches the browser.
 - **Load anything from another company's server**, such as a picture, font or script. A test fails if you do.
 - **Add a photograph without its credit.** The steps are at the end of `ASSET_CREDITS.md`.
+- **Publish without being asked.** `npm run deploy` changes the public site on Firebase, and a push to `main` changes the copy on GitHub Pages.
 
 ## Always
 
 - Get listings through `api` in `src/services`. Never import `src/services/mock` from a component.
-- Link to a trip with `tripHref(id)`, and wrap addresses in CSS, SVG images and plain forms in `asset()`. Otherwise the GitHub Pages version breaks.
+- Link to a trip with `tripHref(id)`, and wrap addresses in CSS, SVG images and plain forms in `asset()`. Otherwise the published version breaks.
 - Lime means "do this" or "chosen". Decoration is stepped like stop motion, and controls are smooth. See `ANIMATION_GUIDELINES.md`.
 - Set prices in DM Sans. The display face has no ₹.
 - Give every list a loading, an empty and a failed state.

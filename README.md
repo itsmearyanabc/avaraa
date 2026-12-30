@@ -2,7 +2,7 @@
 
 **Life happens outside.** Avara helps people in India find somewhere to go, from a free evening nearby to a week in the mountains, and plans it with them.
 
-**See it live: <https://itsmearyanabc.github.io/avaraa/>**
+**See it live: <https://avaraa.web.app>**
 
 This is the website people use. It runs on demonstration data: you can search, plan, edit, save and share, but nothing can be booked or paid for yet.
 
@@ -32,7 +32,8 @@ npm start
 | --- | --- |
 | `npm run dev` | Development server |
 | `npm run build`, then `npm start` | Finished build, and a server for it |
-| `npm run build:static`, then `npm run start:static` | The version for hosts that only serve files, such as GitHub Pages |
+| `npm run build:static`, then `npm run start:static` | The version for hosts that only serve files. This is the one that is live |
+| `npm run deploy` | Builds that version and publishes it on Firebase |
 | `npm test` | Browser tests against the finished build. Run `npm run test:install` once first |
 | `npm run lint`, `npm run typecheck` | Code checks |
 | `npm run format` | Tidies code style |
@@ -92,15 +93,42 @@ The 15 destinations are real, and the 47 city ideas use real public places. Thei
 
 ## Publishing
 
+The site is live in two places:
+
+| | Address | Updates |
+| --- | --- | --- |
+| Firebase, the main site | <https://avaraa.web.app> | When you run `npm run deploy` |
+| GitHub Pages, a second copy | <https://itsmearyanabc.github.io/avaraa/> | By itself, on every push to `main` |
+
+Both serve the static version. No server is running there, so trips open at `/trips/view?id=...`, and `/events` corrects its dates in the browser after loading. Trips are kept in the visitor's browser for one address at a time, so a trip saved on one copy doesn't show up on the other.
+
+### Firebase
+
+```bash
+npm run deploy
+```
+
+This builds the site for its public address and publishes it to the Firebase project `avaraa`. On a new computer, sign in first with `npx firebase-tools@latest login`. To rehearse without publishing, run `npm run deploy -- --dry-run`.
+
+The command replaces the finished build on your computer, so run `npm run build` before you use `npm start` again.
+
+The rules are in `firebase.json`. If the address changes, change it there too, in `predeploy`.
+
+- Addresses have no `.html` and no slash at the end. Other spellings redirect to the right one.
+- Browsers check for a newer page on every visit. They keep pictures for a week, and code and fonts for a year, because those file names change whenever the content does.
+- Other sites can't show Avara inside a frame.
+
+To undo a release, open [Hosting in the Firebase console](https://console.firebase.google.com/project/avaraa/hosting/sites) and roll back to an earlier one.
+
+**The free plan allows 10 GB of downloads a month.** Past that, Firebase switches the site off until the next month begins. A visit to five pages, with a trip planned and shared, downloads about 3 MB, so that is roughly 3,000 visits like it. Watch the Usage tab before you send a lot of people there.
+
 ### GitHub Pages
 
-Every push to `main` checks the code, builds the static version and publishes it, through `.github/workflows/pages.yml`. A failed check leaves the live site as it was.
+A push to `main` checks the code, builds the static version and publishes it, through `.github/workflows/pages.yml`. A failed check leaves the live site as it was.
 
-Two things differ there, because no server is running: trips open at `/trips/view?id=...`, and `/events` corrects its dates in the browser after loading.
+### A server of your own
 
-### Production
-
-Any host that runs Node.js will do:
+You need this once the backend has private parts. Any host that runs Node.js will do:
 
 ```bash
 npm ci
@@ -108,16 +136,17 @@ NEXT_PUBLIC_SITE_URL=https://your-domain.example npm run build
 npm start
 ```
 
-Put it behind HTTPS. For a static host with its own domain, run `npm run build:static` with the same variable and upload `out/`.
+Put it behind HTTPS.
 
 ## Test results
 
-Run on 29 December 2026, on a Mac.
+Run on 29 and 30 December 2026, on a Mac.
 
 | Check | Result |
 | --- | --- |
-| Browser tests, server version | 363 of 363 passed |
-| Browser tests, static version | 363 of 363 passed |
+| Browser tests, server version | 383 of 383 passed |
+| Browser tests, static version on Firebase's own local server | 383 of 383 passed |
+| The live Firebase site | All 72 pages and their redirects work. A trip planned, saved and shared on a phone and a desktop size, no errors |
 | Every page and link under `/avaraa`, as on GitHub Pages | 47 pages, 160 links, no errors |
 | Automated accessibility rules (WCAG 2.2 A and AA) | No violations on any page, on a phone or a desktop |
 | Widths from 360 to 1920 pixels | No sideways scrolling, nothing overlapping a page title |

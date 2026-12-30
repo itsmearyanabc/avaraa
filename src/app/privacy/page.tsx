@@ -71,6 +71,10 @@ const clauses: Clause[] = [
           There are no analytics, adverts or third-party scripts here. Fonts and photographs come from the same place as
           the page. A &ldquo;Directions&rdquo; link opens Google Maps, which then has its own policy.
         </p>
+        <p>
+          Like any website, this one is delivered by a hosting company: Google Firebase for the main address, GitHub for
+          the copy. They see the IP address of whoever opens a page and keep it for a while to spot abuse.
+        </p>
       </>
     ),
   },

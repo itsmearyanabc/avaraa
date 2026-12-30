@@ -1,9 +1,9 @@
 /**
- * Builds the site as plain files in out/, for a host without a server such as GitHub Pages.
+ * Builds the site as plain files in out/, for a host without a server such as Firebase Hosting or GitHub Pages.
  *
- *   npm run build:static
+ *   npm run build:static -- --site https://example.com/folder
  *
- * Set NEXT_PUBLIC_BASE_PATH (such as "/avaraa") when the site lives in a folder, and NEXT_PUBLIC_SITE_URL to its address.
+ * Without --site it uses NEXT_PUBLIC_SITE_URL for the address and NEXT_PUBLIC_BASE_PATH for the folder, such as "/avaraa".
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
@@ -17,6 +17,9 @@ const root = path.resolve(import.meta.dirname, ".."),
   to = path.join(from, "img");
 /** Keep these in step with `images` in next.config.ts. */
 const WIDTHS = [96, 192, 384, 640, 828, 1200, 1600];
+
+const flag = process.argv.indexOf("--site"),
+  site = flag > 0 ? new URL(process.argv[flag + 1]) : null;
 
 const jobs = [];
 for (const folder of ["brand", "cutouts", "illustrations", "photographs"]) {
@@ -49,6 +52,13 @@ const { status } = spawnSync("npx", ["next", "build"], {
   cwd: root,
   stdio: "inherit",
   shell: process.platform === "win32",
-  env: { ...process.env, NEXT_PUBLIC_STATIC: "1" },
+  env: {
+    ...process.env,
+    NEXT_PUBLIC_STATIC: "1",
+    ...(site && {
+      NEXT_PUBLIC_SITE_URL: site.href.replace(/\/$/, ""),
+      NEXT_PUBLIC_BASE_PATH: site.pathname.replace(/\/$/, ""),
+    }),
+  },
 });
 process.exit(status ?? 1);

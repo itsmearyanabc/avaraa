@@ -24,6 +24,10 @@
 # production
 /build
 
+# Firebase's own working files
+.firebase/
+firebase-debug*.log
+
 # this machine only
 /.claude/
 

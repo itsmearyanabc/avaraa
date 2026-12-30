@@ -100,7 +100,7 @@ Trips also export as a calendar file, as text for a group chat, and as a printed
 
 | | `npm run build` | `npm run build:static` |
 | --- | --- | --- |
-| For | A host that runs Node.js | A host that only serves files, such as GitHub Pages |
+| For | A host that runs Node.js | A host that only serves files, such as Firebase Hosting or GitHub Pages |
 | Pictures | Resized on request, AVIF or WebP | Made beforehand by `tools/build-static.mjs`, WebP |
 | A trip's address | `/trips/abc` | `/trips/view?id=abc` |
 | `/events` | Redrawn every hour | Drawn at build time, then corrected in the browser |
