@@ -143,7 +143,7 @@ function create(who: string) {
     if (!here()) return null;
 
     // The account was set up afresh somewhere else. Nothing has been agreed with the new one, so nothing here gets deleted.
-    if (link()!.since !== since) useAvara.setState({ account: { id: who, since, seen: START } });
+    if (link()!.since !== since) useAvara.setState((s) => ({ account: { ...s.account!, since, seen: START } }));
 
     const unreadable = new Set(trips.data.unread.map((id) => `trip:${id}`));
     if (!shelf.ok) unreadable.add("shelf");
@@ -329,6 +329,7 @@ function create(who: string) {
     check() {
       failures = 0;
       look = true;
+      if (!lookedAt) say("opening");
       return go();
     },
     /** Hold still while the account is being deleted. */

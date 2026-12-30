@@ -3,8 +3,8 @@ import type { AvaraApi } from "../types";
 import { UNREACHABLE } from "./fault";
 
 /*
- * Accounts on Firebase. Nothing here is loaded until the first time it is called, so people who never sign in don't download
- * Firebase and never contact it.
+ * Accounts on Firebase. Nothing here is loaded until it is needed, so people who never go near an account don't download
+ * Firebase, and nobody contacts it before they sign in.
  */
 const signing = () => import("./auth"),
   google = () => import("./google"),
@@ -26,6 +26,10 @@ const late =
 export const firebaseApi: Pick<AvaraApi, "auth" | "account" | "trips" | "shelf" | "settings"> = {
   auth: {
     connected: true,
+    prepare() {
+      // Only a head start. If it fails, the real call says so.
+      for (const load of [signing, google, library]) load().catch(() => {});
+    },
     signIn: late(signing, (m) => m.signIn),
     signUp: late(signing, (m) => m.signUp),
     google: late(google, (m) => m.google),
@@ -58,6 +62,7 @@ export const firebaseApi: Pick<AvaraApi, "auth" | "account" | "trips" | "shelf" 
     details: late(library, (m) => m.account.details),
     consents: late(library, (m) => m.account.consents),
     remove: late(library, (m) => m.account.remove),
+    abandon: late(library, (m) => m.account.abandon),
   },
   trips: { list: late(library, (m) => m.trips.list), update: late(library, (m) => m.trips.update) },
   shelf: { get: late(library, (m) => m.shelf.get), update: late(library, (m) => m.shelf.update) },

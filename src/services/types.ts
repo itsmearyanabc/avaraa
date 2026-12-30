@@ -117,6 +117,8 @@ export interface AvaraApi {
   auth: {
     /** False until accounts are switched on. Screens then offer a demo profile, and nothing below is called. */
     connected: boolean;
+    /** Fetch the code that signing in needs, so the first tap is quick. Contacts nobody. */
+    prepare(): void;
     signIn(e: string, p: string): Promise<Result<User>>;
     signUp(i: { name: string; email: string; password: string }): Promise<Result<User>>;
     /** Opens Google's own window. */
@@ -145,6 +147,8 @@ export interface AvaraApi {
     consents(who: string): Promise<Result<ConsentRecord[]>>;
     /** Deletes everything in the account, then the sign-in itself. If it is cut off it can be run again. */
     remove(who: string, password?: string): Promise<Result<null>>;
+    /** For someone who signed in but stopped before agreeing to the terms. Leaves nothing about them behind. */
+    abandon(who: string): Promise<Result<null>>;
   };
   /**
    * What someone keeps in their account. `update` is given the copy held there now and returns what it should become.

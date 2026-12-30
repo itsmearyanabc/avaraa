@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PageHead, Sheet } from "@/components/layout/page-head";
 import { DemoTag } from "@/components/ui/feedback";
+import { EDITED } from "@/data/legal";
 
 export interface Clause {
   id: string;
@@ -31,9 +32,7 @@ export function LegalPage({ title, lead, clauses }: { title: string; lead: strin
             </ol>
           </nav>
           <div>
-            <DemoTag>
-              Draft for the demo, last edited December 2026. It needs a lawyer&rsquo;s review before launch.
-            </DemoTag>
+            <DemoTag>Draft for the demo, last edited {EDITED}. It needs a lawyer&rsquo;s review before launch.</DemoTag>
             {clauses.map((c) => (
               <section key={c.id} id={c.id} aria-labelledby={`${c.id}-t`} className="scroll-mt-28 pt-10">
                 <h2 id={`${c.id}-t`} className="h-md text-teal">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, type Clause } from "@/components/legal/legal-page";
+import { HAS_ACCOUNTS } from "@/lib/accounts";
 
 export const metadata: Metadata = {
   title: "Terms and conditions",
@@ -48,6 +49,31 @@ const clauses: Clause[] = [
       </>
     ),
   },
+  ...(HAS_ACCOUNTS
+    ? [
+        {
+          id: "account",
+          title: "Your account",
+          body: (
+            <>
+              <p>
+                You need to be 18 or over to open one. Use an email address that&rsquo;s yours, and keep your password
+                to yourself, because whoever has it can open your account.
+              </p>
+              <p>
+                Your trips are yours. You can{" "}
+                <Link href="/settings/account#leaving" className="link font-semibold">
+                  download them or delete the account
+                </Link>{" "}
+                whenever you like. We look after accounts with care, but this is an early version and things can go
+                wrong, so keep your own copy of anything you&rsquo;d hate to lose.
+              </p>
+              <p>We may switch off an account that&rsquo;s used to harm other people or to break the service.</p>
+            </>
+          ),
+        },
+      ]
+    : []),
   {
     id: "practice",
     title: "Practice bookings",

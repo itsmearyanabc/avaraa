@@ -4,6 +4,7 @@ import { Art } from "@/components/brand/art";
 import { PassportStamp } from "@/components/brand/stamp";
 import { cityById } from "@/data/cities";
 import { destinationBySlug } from "@/data/destinations";
+import { useMe } from "@/hooks/use-account";
 import { MONTHS, parseDay } from "@/lib/format";
 import { tripHref } from "@/lib/site";
 import { persona } from "@/lib/travel-dna";
@@ -44,7 +45,7 @@ const Guilloche = () => (
 
 /** Open at the photo page: who someone is on the left, where they've been on the right. Stamps come from their own trips. */
 export function Passport() {
-  const user = useAvara((s) => s.user),
+  const user = useMe(),
     prefs = useAvara((s) => s.prefs),
     trips = useAvara((s) => s.trips),
     who = persona(prefs.dna);
@@ -78,7 +79,11 @@ export function Passport() {
         </div>
         <p className="mt-5 border-t-2 border-dashed border-line pt-3 text-[0.9375rem] text-ink-soft">
           {user ? (
-            "A demo profile, kept on this device."
+            user.provenance === "live" ? (
+              "Kept in your account, so your stamps come along to every device."
+            ) : (
+              "A demo profile, kept on this device."
+            )
           ) : (
             <>
               You&rsquo;re travelling without a name.{" "}

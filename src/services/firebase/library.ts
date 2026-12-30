@@ -1,4 +1,12 @@
-import { EmailAuthProvider, deleteUser, GoogleAuthProvider, reauthenticateWithCredential, reload } from "firebase/auth";
+import {
+  EmailAuthProvider,
+  deleteUser,
+  GoogleAuthProvider,
+  reauthenticateWithCredential,
+  reload,
+  signOut,
+  type User as Person,
+} from "firebase/auth";
 import {
   collection,
   connectFirestoreEmulator,
@@ -18,8 +26,8 @@ import { EDITION } from "@/data/legal";
 import { uid } from "@/lib/format";
 import type { ConsentRecord, PrivacySettings, Settings, Shelf, Trip } from "@/types";
 import type { AvaraApi } from "../types";
-import { app, person, toUser } from "./app";
-import { attempt, Unreadable } from "./fault";
+import { app, auth, person, toUser } from "./app";
+import { attempt, Refusal, Unreadable } from "./fault";
 import { ACCOUNTS, EMULATORS } from "./project";
 import { pack, readSettings, readShelf, readTrip } from "./shapes";
 
@@ -137,6 +145,46 @@ export const settings: AvaraApi["settings"] = {
 /** The most deletions to send at once. Firestore takes 500. */
 const LOT = 400;
 
+async function clearTrips(who: string) {
+  const all = (await getDocs(tripsOf(who))).docs;
+  for (let i = 0; i < all.length; i += LOT) {
+    const lot = writeBatch(db);
+    all.slice(i, i + LOT).forEach((d) => lot.delete(d.ref));
+    await lot.commit();
+  }
+}
+/** Delete everything kept for someone. */
+async function clear(who: string) {
+  await clearTrips(who);
+  // The account goes in the same step as the records of what was agreed to. From then on nothing new can be added.
+  const records = (await getDocs(consentsOf(who))).docs,
+    first = writeBatch(db);
+  first.delete(shelfOf(who));
+  first.delete(settingsOf(who));
+  first.delete(home(who));
+  records.slice(0, LOT).forEach((d) => first.delete(d.ref));
+  await first.commit();
+  for (let i = LOT; i < records.length; i += LOT) {
+    const lot = writeBatch(db);
+    records.slice(i, i + LOT).forEach((d) => lot.delete(d.ref));
+    await lot.commit();
+  }
+  // Another device may have saved a trip while the first ones were being cleared.
+  await clearTrips(who);
+}
+/** Firebase only deletes a sign-in soon after someone has proved who they are. */
+async function prove(p: Person, password?: string) {
+  if (!p.providerData.some((w) => w.providerId === EmailAuthProvider.PROVIDER_ID))
+    return void (await (await import("./google")).proveWithGoogle(p));
+  try {
+    await reauthenticateWithCredential(p, EmailAuthProvider.credential(p.email!, password ?? ""));
+  } catch (e) {
+    if (["auth/invalid-credential", "auth/wrong-password"].includes((e as { code?: string }).code ?? ""))
+      throw new Refusal("That isn't your password, so nothing has been deleted.");
+    throw e;
+  }
+}
+
 export const account: AvaraApi["account"] = {
   opened: (who) =>
     attempt(async () => {
@@ -196,36 +244,21 @@ export const account: AvaraApi["account"] = {
   remove: (who, password) =>
     attempt(async () => {
       const p = await person(who);
-      // Firebase only deletes a sign-in soon after someone has proved who they are, so that comes first.
-      if (p.providerData.some((w) => w.providerId === EmailAuthProvider.PROVIDER_ID))
-        await reauthenticateWithCredential(p, EmailAuthProvider.credential(p.email!, password ?? ""));
-      else await (await import("./google")).proveWithGoogle(p);
-
-      const clearTrips = async () => {
-        const all = (await getDocs(tripsOf(who))).docs;
-        for (let i = 0; i < all.length; i += LOT) {
-          const lot = writeBatch(db);
-          all.slice(i, i + LOT).forEach((d) => lot.delete(d.ref));
-          await lot.commit();
-        }
-      };
-      await clearTrips();
-      // The account goes in the same step as the records of what was agreed to. From then on nothing new can be added.
-      const records = (await getDocs(consentsOf(who))).docs,
-        last = writeBatch(db);
-      last.delete(shelfOf(who));
-      last.delete(settingsOf(who));
-      last.delete(home(who));
-      records.slice(0, LOT).forEach((d) => last.delete(d.ref));
-      await last.commit();
-      for (let i = LOT; i < records.length; i += LOT) {
-        const lot = writeBatch(db);
-        records.slice(i, i + LOT).forEach((d) => lot.delete(d.ref));
-        await lot.commit();
-      }
-      // Another device may have saved a trip while the first ones were being cleared.
-      await clearTrips();
+      await prove(p, password);
+      await clear(who);
       await deleteUser(p);
+      return null;
+    }),
+
+  abandon: (who) =>
+    attempt(async () => {
+      const p = await person(who);
+      // Opened after all, perhaps on another device. Then it stays.
+      if ((await getDoc(home(who))).exists()) await signOut(auth);
+      else {
+        await clear(who);
+        await deleteUser(p).catch(() => signOut(auth));
+      }
       return null;
     }),
 };

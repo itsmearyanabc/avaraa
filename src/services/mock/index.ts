@@ -168,6 +168,7 @@ export const mockApi: AvaraApi = {
   },
   auth: {
     connected: false,
+    prepare() {},
     signIn: noAccounts,
     signUp: noAccounts,
     google: noAccounts,
@@ -181,7 +182,14 @@ export const mockApi: AvaraApi = {
     sendConfirmation: noAccounts,
     confirmEmail: noAccounts,
   },
-  account: { opened: noAccounts, open: noAccounts, details: noAccounts, consents: noAccounts, remove: noAccounts },
+  account: {
+    opened: noAccounts,
+    open: noAccounts,
+    details: noAccounts,
+    consents: noAccounts,
+    remove: noAccounts,
+    abandon: noAccounts,
+  },
   trips: { list: noAccounts, update: noAccounts },
   shelf: { get: noAccounts, update: noAccounts },
   settings: { get: noAccounts, update: noAccounts },

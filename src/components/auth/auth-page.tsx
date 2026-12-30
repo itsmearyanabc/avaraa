@@ -1,20 +1,20 @@
+import type { ReactNode } from "react";
 import { FlightPath } from "@/components/brand/flight";
 import { Print } from "@/components/brand/print";
 import { PassportStamp } from "@/components/brand/stamp";
 import { UrlState } from "@/hooks/use-url-state";
-import { AuthForm } from "./auth-form";
 
 /** Form on the left, a corkboard of trips on the right. The board is decoration, so phones skip it. */
 export function AuthPage({
-  mode,
   title,
   lead,
   photos,
+  children,
 }: {
-  mode: "in" | "up";
   title: string;
   lead: string;
   photos: [string, string, string];
+  children: ReactNode;
 }) {
   return (
     <div className="grain relative overflow-x-clip bg-ivory">
@@ -22,9 +22,7 @@ export function AuthPage({
         <div className="max-lg:mx-auto max-lg:w-full max-lg:max-w-md">
           <h1 className="h-xl text-teal">{title}</h1>
           <p className="mt-3 mb-8 text-lg">{lead}</p>
-          <UrlState>
-            <AuthForm mode={mode} />
-          </UrlState>
+          <UrlState>{children}</UrlState>
         </div>
         <div aria-hidden className="relative hidden h-[38rem] lg:block">
           <div className="absolute top-4 left-[3%] w-[44%]">

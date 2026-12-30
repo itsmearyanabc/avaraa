@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { DEFAULTS, FIRST_COLLECTIONS } from "@/data/defaults";
 import { uid } from "@/lib/format";
-import { printAll, takeApart, type Library, type Seen } from "@/lib/library";
+import { printAll, takeApart, unsent, type Library, type Seen } from "@/lib/library";
 import type {
   BookingDraft,
   ChatMessage,
@@ -21,6 +21,7 @@ import type {
 /** The account this browser holds a copy of, and what the two last agreed on. */
 export interface AccountLink {
   id: string;
+  name: string;
   since: string;
   seen: Seen;
 }
@@ -137,6 +138,9 @@ const initial = {
   still: false,
 };
 
+/** How many changes haven't reached the account yet. */
+export const waitingIn = (s: AvaraState) => (s.account ? unsent(takeApart(s), s.account.seen).length : 0);
+
 /** The history list with the current conversation added to the top, if it holds anything worth keeping. */
 function shelve(s: Pick<AvaraState, "chat" | "history" | "activeTripId">): Conversation[] {
   const first = s.chat.find((m) => m.role === "user");
@@ -246,7 +250,12 @@ export const useAvara = create<AvaraState>()(
             }),
             user,
             sync: OPENING,
-            account: back && s.account!.since === since ? s.account : { id: user.id, since, seen: START },
+            account: {
+              id: user.id,
+              name: user.name,
+              since,
+              seen: back && s.account!.since === since ? s.account!.seen : START,
+            },
           };
         }),
       leave: (tidy) =>

@@ -26,6 +26,11 @@ export const signUpSchema = z.object({
   terms: z.literal(true, "Please read and accept the terms"),
 });
 
+/** For someone who has signed in with Google, or whose sign-up was cut off. */
+export const agreeSchema = signUpSchema.pick({ name: true, terms: true });
+export const emailSchema = z.object({ email });
+export const newPasswordSchema = z.object({ password });
+
 export const customActivitySchema = z.object({
   title: z.string().trim().min(3, "Give it a name").max(70, "Keep it short"),
   slot: z.enum(["morning", "afternoon", "evening", "night"]),

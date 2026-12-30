@@ -34,7 +34,10 @@ const SAY: Record<string, Failure> = {
   "auth/password-does-not-meet-requirements": no("invalid", "That password is too easy to guess. Try a longer one."),
   "auth/user-disabled": no("invalid", "This account has been switched off."),
   "auth/user-mismatch": no("invalid", "That's a different Google account. Pick the one you use here."),
-  "auth/popup-blocked": no("invalid", "Your browser held Google's window back. Tap the button once more."),
+  "auth/popup-blocked": no(
+    "invalid",
+    "Your browser held Google's window back. Try that once more, or allow pop-up windows for this site.",
+  ),
   "auth/popup-closed-by-user": CLOSED,
   "auth/cancelled-popup-request": CLOSED,
   "auth/web-storage-unsupported": no(
@@ -72,7 +75,11 @@ export class NotThem extends Error {
   }
 }
 
+/** A refusal that already says what to do. */
+export class Refusal extends Error {}
+
 export function fault(e: unknown): Failure {
+  if (e instanceof Refusal) return no("invalid", e.message);
   if (e instanceof Unreadable)
     return no("invalid", "A newer version of Avara saved this. Reload the page, then have another go.");
   if (e instanceof NotThem) return OVER;

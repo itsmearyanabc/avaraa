@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MotionConfig } from "motion/react";
 import { CalendarPlus, Check, Copy, Download, FileText, Pencil, Printer, Share2, Trash2, X } from "lucide-react";
+import { Unreachable } from "@/components/account/sync-note";
 import { Edge } from "@/components/brand/art";
 import { BudgetCard } from "@/components/planner/budget-card";
 import { Days } from "@/components/planner/day-timeline";
@@ -13,8 +14,10 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { DemoTag, Empty } from "@/components/ui/feedback";
 import { Menu } from "@/components/ui/menu";
+import { useArrival, useMe } from "@/hooks/use-account";
 import { useTripEditor } from "@/hooks/use-trip-editor";
 import { useUrlState } from "@/hooks/use-url-state";
+import { HAS_ACCOUNTS } from "@/lib/accounts";
 import { download, fileName, tripCalendar, tripText } from "@/lib/export";
 import { cx, isSample, uid } from "@/lib/format";
 import { editTrip } from "@/lib/planner/edit";
@@ -42,7 +45,9 @@ export function TripView({ id }: { id: string | null }) {
     trip = useAvara((s) => s.trips.find((t) => t.id === id)),
     toast = useAvara((s) => s.toast),
     duplicate = useAvara((s) => s.duplicateTrip),
-    remove = useAvara((s) => s.deleteTrip);
+    remove = useAvara((s) => s.deleteTrip),
+    live = useMe()?.provenance === "live",
+    arrival = useArrival();
   const edit = useTripEditor(id ?? ""),
     router = useRouter();
   const [editing, setEditing] = useState(false),
@@ -52,7 +57,7 @@ export function TripView({ id }: { id: string | null }) {
     [sure, setSure] = useState(false),
     [note, setNote] = useState("");
 
-  if (!hydrated || id === null)
+  if (!hydrated || id === null || (!trip && arrival === "coming"))
     return (
       <div aria-busy="true">
         <span className="sr-only" role="status">
@@ -65,26 +70,41 @@ export function TripView({ id }: { id: string | null }) {
         </div>
       </div>
     );
-  if (!trip)
+  if (!trip && arrival === "failed") return <Unreachable what="this trip" />;
+  if (!trip) {
+    const elsewhere = HAS_ACCOUNTS && !live;
     return (
       <Empty
         heading="h1"
         art="compass"
         className="py-28"
-        title="That trip isn't on this device"
+        title={live ? "That trip isn't in your account" : "That trip isn't on this device"}
         action={
           <>
-            <ButtonLink href="/my-trips">My trips</ButtonLink>
-            <ButtonLink look="paper" href="/plan">
-              Plan a new one
+            {elsewhere && (
+              <ButtonLink href={`/sign-in?next=${encodeURIComponent(tripHref(id))}`}>Sign in to look for it</ButtonLink>
+            )}
+            <ButtonLink look={elsewhere ? "paper" : "primary"} href="/my-trips">
+              My trips
             </ButtonLink>
+            {!elsewhere && (
+              <ButtonLink look="paper" href="/plan">
+                Plan a new one
+              </ButtonLink>
+            )}
           </>
         }
       >
-        Trips are kept in the browser that made them. Ask whoever sent this to use Share, which puts the whole plan in
-        the link.
+        {live
+          ? "It may have been deleted on another device. "
+          : elsewhere
+            ? "If it's in your account, it'll be here once you sign in. "
+            : "Trips are kept in the browser that made them. "}
+        {live || elsewhere ? "If somebody sent you this address, ask them" : "Ask whoever sent this"} to use Share,
+        which puts the whole plan in the link.
       </Empty>
     );
+  }
 
   const calendar = () => {
     const ics = tripCalendar(trip);
@@ -311,7 +331,8 @@ export function TripView({ id }: { id: string | null }) {
       <AddThing trip={trip} day={adding} edit={edit} onClose={() => setAdding(null)} />
       <Dialog open={sure} onClose={() => setSure(false)} title="Delete this trip?">
         <p>
-          {trip.title} will be removed from this device, with its notes and packing list. This can&rsquo;t be undone.
+          {trip.title} will be removed from {live ? "your account and every device you use" : "this device"}, with its
+          notes and packing list. This can&rsquo;t be undone.
         </p>
         <div className="mt-6 flex gap-3">
           <Button

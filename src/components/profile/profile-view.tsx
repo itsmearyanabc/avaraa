@@ -1,15 +1,19 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { ChevronRight } from "lucide-react";
+import { Fault } from "@/components/account/fault";
 import { PageHead, Sheet } from "@/components/layout/page-head";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Skeletons } from "@/components/ui/feedback";
 import { Choices, CitySelect, Field, Range } from "@/components/ui/form";
 import { cities } from "@/data/cities";
 import { moods } from "@/data/moods";
+import { useMe } from "@/hooks/use-account";
+import { HAS_ACCOUNTS } from "@/lib/accounts";
 import { money, plural } from "@/lib/format";
 import { profileSchema } from "@/lib/schemas";
 import { useAvara } from "@/store";
@@ -50,6 +54,50 @@ function Details({ user }: { user: User }) {
       </Field>
       <Button type="submit" look="teal" disabled={!isDirty}>
         Save details
+      </Button>
+    </form>
+  );
+}
+
+/** Someone with an account. Their email is what they sign in with, so it isn't something to edit in passing. */
+function Name({ user }: { user: User }) {
+  const setUser = useAvara((s) => s.setUser),
+    toast = useAvara((s) => s.toast),
+    [fault, setFault] = useState<string>();
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isDirty, isSubmitting },
+  } = useForm<{ name: string }>({
+    resolver: zodResolver(profileSchema.pick({ name: true })),
+    defaultValues: { name: user.name },
+  });
+  return (
+    <form
+      noValidate
+      onSubmit={handleSubmit(async ({ name }) => {
+        setFault(undefined);
+        const r = await (await import("@/services")).api.auth.rename(name);
+        if (!r.ok) return setFault(r.message);
+        setUser(r.data);
+        reset({ name });
+        toast("Name saved");
+      })}
+      className="space-y-5"
+    >
+      <Field label="Name" error={errors.name?.message}>
+        {(p) => <input {...p} {...register("name")} autoComplete="name" className="field" />}
+      </Field>
+      <p>
+        You sign in as <strong className="[overflow-wrap:anywhere]">{user.email}</strong>.{" "}
+        <Link href="/settings/account" className="link font-semibold">
+          Account settings
+        </Link>
+      </p>
+      <Fault>{fault}</Fault>
+      <Button type="submit" look="teal" disabled={!isDirty || isSubmitting}>
+        {isSubmitting ? "Saving..." : "Save name"}
       </Button>
     </form>
   );
@@ -120,16 +168,20 @@ function Preferences() {
 
 export function ProfileView() {
   const hydrated = useAvara((s) => s.hydrated),
-    user = useAvara((s) => s.user),
+    user = useMe(),
+    live = user?.provenance === "live",
     privacy = useAvara((s) => s.privacy),
     notes = useAvara((s) => s.notifications);
   const on = Object.values(privacy).filter(Boolean).length,
     told = Object.values(notes).filter(Boolean).length;
   const rows = [
+    ...(HAS_ACCOUNTS
+      ? [["Account", user ? "Email, password and what's saved" : "Not signed in", "/settings/account"]]
+      : []),
     ["Privacy", `${on} of 5 permissions on`, "/settings/privacy"],
     ["Notifications", told ? `${plural(told, "kind")} switched on` : "All off", "/settings#notifications"],
     ["Connected accounts", "None connected", "/settings/integrations"],
-    ["Your data", "Download or erase it", "/settings#data"],
+    ["Your data", live ? "Download or delete it" : "Download or erase it", "/settings#data"],
   ];
   return (
     <>
@@ -162,8 +214,23 @@ export function ProfileView() {
                 Your details
               </h2>
               {hydrated &&
-                (user ? (
+                (live ? (
+                  <Name key={user.id} user={user} />
+                ) : user ? (
                   <Details key={user.id} user={user} />
+                ) : HAS_ACCOUNTS ? (
+                  <div>
+                    <p className="mb-5 text-lg">
+                      You&rsquo;re not signed in, and you don&rsquo;t have to be. An account keeps your trips and saved
+                      places on every device you use.
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                      <ButtonLink href="/sign-up">Create an account</ButtonLink>
+                      <ButtonLink look="paper" href="/sign-in">
+                        Sign in
+                      </ButtonLink>
+                    </div>
+                  </div>
                 ) : (
                   <div>
                     <p className="mb-5 text-lg">

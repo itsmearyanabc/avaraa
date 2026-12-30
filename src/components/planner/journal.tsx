@@ -11,6 +11,7 @@ import { agencies } from "@/data/agencies";
 import { cityById } from "@/data/cities";
 import { destinationBySlug } from "@/data/destinations";
 import { useMedia } from "@/hooks";
+import { useMe } from "@/hooks/use-account";
 import { useTripEditor } from "@/hooks/use-trip-editor";
 import { tierLabel } from "@/lib/budget";
 import { addDays, cx, dayRange, isSample, listOf, parseDay, plural } from "@/lib/format";
@@ -32,6 +33,7 @@ export const isSaved = (t: Trip) => t.status !== "draft";
 /** Keep a draft. Trips with a date go under Upcoming. */
 export function SaveTrip({ trip, className, small }: { trip: Trip; className?: string; small?: boolean }) {
   const edit = useTripEditor(trip.id),
+    live = useMe()?.provenance === "live",
     toast = useAvara((s) => s.toast);
   if (isSaved(trip))
     return (
@@ -45,7 +47,7 @@ export function SaveTrip({ trip, className, small }: { trip: Trip; className?: s
       className={className}
       onClick={() => {
         edit((t) => ({ ...t, status: t.startDate ? "upcoming" : "saved", updatedAt: new Date().toISOString() }));
-        toast("Saved to My Trips on this device");
+        toast(live ? "Saved to My Trips" : "Saved to My Trips on this device");
       }}
     >
       <Bookmark size={19} strokeWidth={2.4} aria-hidden /> Save trip
