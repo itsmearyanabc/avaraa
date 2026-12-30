@@ -102,14 +102,9 @@ The 15 destinations are real, and the 47 city ideas use real public places. Thei
 
 ## Publishing
 
-The site is live in two places:
+The site is live at <https://avaraa.web.app>. It changes only when you run `npm run deploy`.
 
-| | Address | Updates |
-| --- | --- | --- |
-| Firebase, the main site | <https://avaraa.web.app> | When you run `npm run deploy` |
-| GitHub Pages, a second copy | <https://itsmearyanabc.github.io/avaraa/> | By itself, on every push to `main` |
-
-Both serve the static version. No server is running there, so trips open at `/trips/view?id=...`, and `/events` corrects its dates in the browser after loading. Trips are kept in the visitor's browser for one address at a time, so a trip saved on one copy doesn't show up on the other. With accounts on, people who sign in to both see the same trips.
+It is the static version. No server is running there, so trips open at `/trips/view?id=...`, and `/events` corrects its dates in the browser after loading.
 
 ### Firebase
 
@@ -131,9 +126,9 @@ To undo a release, open [Hosting in the Firebase console](https://console.fireba
 
 **The free plan allows 10 GB of downloads a month.** Past that, Firebase switches the site off until the next month begins. A visit to five pages, with a trip planned and shared, downloads about 3 MB, so that is roughly 3,000 visits like it. Watch the Usage tab before you send a lot of people there.
 
-### GitHub Pages
+### GitHub
 
-A push to `main` checks the code, builds the static version and publishes it, through `.github/workflows/pages.yml`. A failed check leaves the live site as it was.
+A push to `main` checks the code and builds it, through `.github/workflows/checks.yml`. It publishes nothing. There was a second copy of the site on GitHub Pages until 30 December 2026.
 
 ### A server of your own
 
@@ -164,7 +159,7 @@ Run on 29 and 30 December 2026, on a Mac.
 | The security rules, with each of their 60 conditions switched off in turn | The tests noticed 58. The other two are doubled by the condition beside them |
 | One account on a laptop in Chromium and an iPhone-sized window in Safari's engine | Trips and notes went both ways. Sign-up, Google, email links and deletion worked |
 | The live Firebase site | All 72 pages and their redirects work. A trip planned, saved and shared on a phone and a desktop size, no errors |
-| Every page and link under `/avaraa`, as on GitHub Pages | 47 pages, 160 links, no errors |
+| Every page and link when the site sits in a folder, `/avaraa` | 47 pages, 160 links, no errors |
 | Automated accessibility rules (WCAG 2.2 A and AA) | No violations on any page, on a phone or a desktop |
 | Widths from 360 to 1920 pixels | No sideways scrolling, nothing overlapping a page title |
 | Safari engine (WebKit on macOS) | 28 screens opened and looked over, no errors. No real iPhone was used |
@@ -190,7 +185,7 @@ The browser tests use Chromium. GitHub checks code style, types and the build, b
 - **The privacy policy and terms are drafts.** A lawyer should review them.
 - **Instagram, YouTube and X in the footer are names, not links,** until the accounts exist.
 - **Photographs are openly licensed.** That covers the picture, not the people in it. Use pictures with signed releases for advertising.
-- **`robots.txt` has no effect in a folder.** On GitHub Pages, personal and sample pages are kept out of search by their own `noindex` tags instead.
+- **`robots.txt` has no effect in a folder.** If the site is ever served from one, personal and sample pages are kept out of search by their own `noindex` tags instead.
 
 ## Before a real launch
 

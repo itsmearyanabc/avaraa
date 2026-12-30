@@ -12,7 +12,7 @@ A travel planner for India that looks like a paper scrapbook. It is a frontend o
 - **Contact another company's server.** A test fails if you do. The one exception is Firebase, and only once someone uses an account: the addresses are in `src/services/firebase/project.ts`.
 - **Let a test or a script sign in to the live Firebase project.** Use the emulators. See `ACCOUNTS.md`.
 - **Add a photograph without its credit.** The steps are at the end of `ASSET_CREDITS.md`.
-- **Publish without being asked.** `npm run deploy` changes the public site on Firebase, `npm run deploy:rules` changes who can read people's data, and a push to `main` changes the copy on GitHub Pages.
+- **Publish without being asked.** `npm run deploy` changes the public site on Firebase, and `npm run deploy:rules` changes who can read people's data. A push to `main` makes code public.
 
 ## Always
 

@@ -13,10 +13,9 @@ Do these in order. All of them are in the [Firebase console](https://console.fir
 3. **Publish the rules** with `npm run deploy:rules`. They decide who may read what, so they have to be there before anybody signs up.
 4. **Turn on the two ways of signing in.** Security, Authentication, Sign-in method: Email/Password, and Google. Leave "Email link" off.
 5. **Set the password length.** Authentication, Settings, Password policy: at least 10 characters, and require it. The form asks for the same.
-6. **Allow the second address.** Authentication, Settings, Authorised domains: add `itsmearyanabc.github.io`. Google sign-in on the GitHub copy needs it.
-7. **Point the emails at Avara.** Authentication, Templates, the pencil, then "customize action URL": `https://avaraa.web.app/email-link`. It applies to every email. Without it people land on a plain page of Firebase's own, which works too.
-8. **Register the website.** Project settings, General, Your apps, Web. Copy `apiKey` and `appId` into `LIVE` in `src/services/firebase/project.ts`. They aren't secrets: every page that uses Firebase shows them, and the rules do the protecting.
-9. **Publish** with `npm run deploy`. Then sign up with an address of your own, save a trip, find it on your phone, and delete the account.
+6. **Point the emails at Avara.** Authentication, Templates, the pencil, then "customize action URL": `https://avaraa.web.app/email-link`. It applies to every email. Without it people land on a plain page of Firebase's own, which works too.
+7. **Register the website.** Project settings, General, Your apps, Web. Copy `apiKey` and `appId` into `LIVE` in `src/services/firebase/project.ts`. They aren't secrets: every page that uses Firebase shows them, and the rules do the protecting.
+8. **Publish** with `npm run deploy`. Then sign up with an address of your own, save a trip, find it on your phone, and delete the account.
 
 To switch accounts off again, blank the two values and publish. Nothing in the database is touched, and what is in people's browsers stays there.
 

@@ -40,8 +40,8 @@ const links: Clause = {
 };
 const Hosting = () => (
   <p>
-    Like any website, this one is delivered by a hosting company: Google Firebase for the main address, GitHub for the
-    copy. They see the IP address of whoever opens a page and keep it for a while to spot abuse.
+    Like any website, this one is delivered by a hosting company: Google Firebase. It sees the IP address of whoever
+    opens a page and keeps it for a while to spot abuse.
   </p>
 );
 

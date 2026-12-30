@@ -1,0 +1,30 @@
+# Checks the code and builds the static version of the site. Publishes nothing.
+# Runs on every push to main, on pull requests, or by hand from the Actions tab.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm run build:static
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
