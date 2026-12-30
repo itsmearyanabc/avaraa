@@ -24,6 +24,8 @@ export interface AccountLink {
   name: string;
   since: string;
   seen: Seen;
+  /** What this browser has already noted about visits, so nothing is written twice. See visits.ts. */
+  noted?: Record<string, string>;
 }
 export interface SyncStatus {
   /** The account has been read since this page was opened, so an empty list really is empty. */
@@ -32,9 +34,10 @@ export interface SyncStatus {
    * - saving: changes are on their way.
    * - offline, busy: they are waiting here, and will be tried again.
    * - refused: the account wouldn't take some of them.
+   * - paused: the team has paused the account, so it takes nothing new.
    * - closed: the account needs setting up again before it can hold anything.
    */
-  state: "opening" | "saved" | "saving" | "offline" | "busy" | "refused" | "closed";
+  state: "opening" | "saved" | "saving" | "offline" | "busy" | "refused" | "paused" | "closed";
   /** Changes that haven't reached the account yet. */
   waiting: number;
   /** Trips saved by a newer version of the app, which this one can't show. */
@@ -104,8 +107,11 @@ export interface AvaraState {
   setNotifications(p: Partial<NotificationSettings>): void;
   setStill(still: boolean): void;
   setUser(u: User | null): void;
-  /** Someone has signed in. `bring` moves what is in this browser into their account. */
-  join(u: User, since: string, bring: boolean): void;
+  /**
+   * Someone has signed in. `bring` moves what is in this browser into their account. `count` is their answer about counting
+   * visits, given when an account is opened. Without it, whatever their account says stays as it is.
+   */
+  join(u: User, since: string, bring: boolean, count?: boolean): void;
   /** Take the account's copy out of this browser. `tidy` also takes what was only ever kept here, such as conversations. */
   leave(tidy: boolean): void;
   keepOuting(o: Outing): void;
@@ -237,7 +243,7 @@ export const useAvara = create<AvaraState>()(
       setNotifications: (p) => set((s) => ({ notifications: { ...s.notifications, ...p } })),
       setStill: (still) => set({ still }),
       setUser: (user) => set({ user }),
-      join: (user, since, bring) =>
+      join: (user, since, bring, count) =>
         set((s) => {
           const back = s.account?.id === user.id,
             // Another person's things never go into this account. They wait here until this person has signed out.
@@ -248,6 +254,11 @@ export const useAvara = create<AvaraState>()(
               still: s.still,
               aside: Object.fromEntries(OWN.map((k) => [k, s[k]])) as unknown as Own,
             }),
+            // Agreeing to be counted is up to each person, so a switch left on in this browser never comes along.
+            privacy: {
+              ...(apart ? initial : s).privacy,
+              analytics: count ?? (back && s.privacy.analytics),
+            },
             user,
             sync: OPENING,
             account: {

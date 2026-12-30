@@ -7,6 +7,7 @@ import { useForm, type Resolver } from "react-hook-form";
 import type { z } from "zod";
 import { Agree, Terms } from "@/components/account/agree";
 import { BringAlong } from "@/components/account/bring-along";
+import { CountMe } from "@/components/account/count-me";
 import { Fault } from "@/components/account/fault";
 import { GoogleButton } from "@/components/account/google-button";
 import { PasswordField } from "@/components/account/password-field";
@@ -57,6 +58,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
   const [offer, setOffer] = useState<{ user: User; message: string } | null>(null),
     [half, setHalf] = useState<{ user: User; fault?: string } | null>(null),
     [bring, setBring] = useState(true),
+    [count, setCount] = useState(false),
     [fault, setFault] = useState<string>(),
     panel = useRef<HTMLDivElement>(null);
   const {
@@ -76,14 +78,15 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
     toast(`Good to see you, ${u.name.split(" ")[0]}`);
     router.push(next);
   };
-  const enter = (u: User, since: string) => {
-    join(u, since, bring);
+  /** `counted` is only asked when an account opens. */
+  const enter = (u: User, since: string, counted?: boolean) => {
+    join(u, since, bring, counted);
     greet(u);
   };
   /** Signed in. Their account is either open already, or it opens once they have agreed to the terms. */
   const arrive = async (u: User, agreed = false) => {
     const r = agreed ? await api.account.open(u.id, EDITION) : await api.account.opened(u.id);
-    if (r.ok && r.data) enter(u, r.data.since);
+    if (r.ok && r.data) enter(u, r.data.since, agreed ? count : undefined);
     else if (r.ok || agreed) setHalf({ user: u, fault: r.ok ? undefined : r.message });
     else setFault(r.message);
   };
@@ -229,6 +232,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
             )}
           </Tick>
         )}
+        {real && up && <CountMe value={count} onChange={setCount} />}
         {real && <BringAlong value={bring} onChange={setBring} />}
         <Fault>{fault}</Fault>
         <Button type="submit" className="w-full" disabled={!awake || isSubmitting}>

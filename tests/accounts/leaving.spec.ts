@@ -58,7 +58,7 @@ test("a permission is recorded each time it changes", async ({ page }) => {
   await signUp(page, asha);
   await page.goto("/settings/privacy");
   await ready(page);
-  const usage = page.getByLabel(/Anonymous usage data/);
+  const usage = page.getByLabel(/Count my visits/);
   await usage.check();
   await expect
     .poll(async () => (await inAccount(asha.email))!.consents.map((c: { about: string }) => c.about), {
@@ -71,7 +71,7 @@ test("a permission is recorded each time it changes", async ({ page }) => {
   await expect.poll(async () => (await inAccount(asha.email))!.consents.length, { timeout: 15_000 }).toBe(3);
   await page.reload();
   await expect(agreed).toHaveCount(3);
-  await expect(agreed.first()).toContainText("Anonymous usage data: off");
+  await expect(agreed.first()).toContainText("Count my visits: off");
   await expect(agreed.last()).toContainText("Terms and privacy policy, December 2026");
 });
 
@@ -123,7 +123,15 @@ test("deleting an account needs its password, and then leaves nothing anywhere",
   await expect(page.getByText("Your account has been deleted")).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/localhost:\d+\/$/);
   expect(await inAccount(asha.email)).toBeNull();
-  expect(await filed(id)).toEqual({ open: false, trips: [], saved: [], preferences: null, consents: [] });
+  expect(await filed(id)).toEqual({
+    open: false,
+    trips: [],
+    saved: [],
+    preferences: null,
+    consents: [],
+    activity: [],
+    home: null,
+  });
   expect(await stored(page)).toMatchObject({
     user: null,
     account: null,

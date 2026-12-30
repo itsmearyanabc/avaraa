@@ -32,7 +32,7 @@ const ABOUT: Record<ConsentRecord["about"], string> = {
   personalise: "Personal suggestions",
   shareTripsByLink: "Share trips by link",
   agencyContact: "Follow-ups from agencies",
-  analytics: "Anonymous usage data",
+  analytics: "Count my visits",
   location: "Location for Near me",
 };
 const WAY = { password: "your email and a password", google: "Google" };

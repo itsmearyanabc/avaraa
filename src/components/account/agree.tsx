@@ -10,6 +10,7 @@ import { EDITION } from "@/data/legal";
 import { agreeSchema } from "@/lib/schemas";
 import { api } from "@/services";
 import type { User } from "@/types";
+import { CountMe } from "./count-me";
 import { Fault } from "./fault";
 import { Tick } from "./tick";
 
@@ -44,7 +45,8 @@ export function Agree({
   lead: ReactNode;
   /** What the way out is called. */
   stop: string;
-  onOpen: (u: User, since: string) => void;
+  /** `count` is whether their visits may be counted. */
+  onOpen: (u: User, since: string, count: boolean) => void;
   onStop: () => Promise<void>;
   fault?: string;
   children?: ReactNode;
@@ -52,6 +54,7 @@ export function Agree({
   type Values = z.infer<typeof agreeSchema>;
   const [fault, setFault] = useState(first),
     [stopping, setStopping] = useState(false),
+    [count, setCount] = useState(false),
     panel = useRef<HTMLDivElement>(null);
   const {
     register,
@@ -69,7 +72,7 @@ export function Agree({
     if (!r.ok) return setFault(r.message);
     // The name can be changed later, so it isn't worth stopping for.
     if (name !== user.name) await api.auth.rename(name);
-    onOpen({ ...user, name }, r.data.since);
+    onOpen({ ...user, name }, r.data.since, count);
   });
   return (
     <div ref={panel} tabIndex={-1} className="outline-none">
@@ -82,6 +85,7 @@ export function Agree({
         <Tick {...register("terms")} error={errors.terms?.message}>
           <Terms />
         </Tick>
+        <CountMe value={count} onChange={setCount} />
         {children}
         <Fault>{fault}</Fault>
         <div className="flex flex-wrap gap-3">

@@ -32,8 +32,10 @@ const ROWS: [keyof PrivacySettings, string, string][] = [
   ],
   [
     "analytics",
-    "Anonymous usage data",
-    "There is no tracking in this build. If any is added, it stays off until you switch this on.",
+    HAS_ACCOUNTS ? "Count my visits" : "Anonymous usage data",
+    HAS_ACCOUNTS
+      ? "Notes the days you come by while you're signed in, and where and when your trips go, so we can see what helps. Turn it off and we delete those notes."
+      : "There is no tracking in this build. If any is added, it stays off until you switch this on.",
   ],
 ];
 

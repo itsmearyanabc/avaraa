@@ -7,9 +7,12 @@ rules_version = '2';
 //   users/{uid}/shelf/saved         saved places, collections and outings
 //   users/{uid}/shelf/preferences   preferences, privacy switches and notification choices
 //   users/{uid}/consents/{record}   what was agreed to, and when. Written once, never edited
+//   users/{uid}/activity/{mark}     the week the account was opened, and visits for people who said yes to counting
 //
-// People reach what is under their own id and nothing else. Anything not allowed below is refused.
-// Change this file together with src/services/firebase, then run the tests in tests/accounts.
+// People reach what is under their own id and nothing else. The team's part starts at STAFF: it says what each
+// colleague may see and change. Anything not allowed below is refused.
+// Change this file together with src/services/firebase and admin/src/data, then run the tests in tests/accounts and
+// admin/tests/rules. The privacy policy describes what is allowed here, so the two have to change together.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid} {
@@ -22,6 +25,10 @@ service cloud.firestore {
       function sent() {
         return request.resource.data;
       }
+      // Paused by the team: everything can still be read, downloaded and deleted, but nothing new goes in.
+      function isOpen() {
+        return exists(account()) && get(account()).data.get('paused', false) == false;
+      }
 
       allow get: if mine();
       // An account opens once, with the server's clock, and only together with a record of the terms agreed to.
@@ -30,6 +37,7 @@ service cloud.firestore {
         && sent().v == 1
         && sent().createdAt == request.time
         && sent().terms is string
+        && !exists(/databases/$(database)/documents/pauses/$(uid))
         && existsAfter(/databases/$(database)/documents/users/$(uid)/consents/$('terms-' + sent().terms));
       allow delete: if mine();
 
@@ -52,7 +60,7 @@ service cloud.firestore {
 
         allow read, delete: if mine();
         // An account that has been deleted stays empty, even if another browser still holds a copy.
-        allow create, update: if mine() && exists(account()) && isTrip();
+        allow create, update: if mine() && isOpen() && isTrip();
       }
 
       match /shelf/{name} {
@@ -72,7 +80,7 @@ service cloud.firestore {
         }
 
         allow read, delete: if mine();
-        allow create, update: if mine() && exists(account()) && sent().v == 1 && (isSaved() || isPreferences());
+        allow create, update: if mine() && isOpen() && sent().v == 1 && (isSaved() || isPreferences());
       }
 
       match /consents/{record} {
@@ -88,6 +96,247 @@ service cloud.firestore {
         // A record outlives everything except the account itself.
         allow delete: if mine() && !existsAfter(account());
       }
+    }
+
+    // VISITS ---------------------------------------------------------------------------------------------------
+    // What the website writes down about someone who is signed in. src/lib/visits.ts explains the small documents.
+    // Every label is worked out again here, so nobody can count themselves twice or on another day.
+
+    function isMe(uid) { return request.auth != null && request.auth.uid == uid; }
+    function sentNow() { return request.resource.data; }
+
+    // Calendar days in India, written the way the labels write them: "2026-12-30".
+    function inIndia(at) { return at + duration.value(330, 'm'); }
+    function twoDigits(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function monthName(at) { return string(at.year()) + '-' + twoDigits(at.month()); }
+    function dayName(at) { return monthName(at) + '-' + twoDigits(at.day()); }
+    function weekName(at) { return dayName(at - duration.value(at.dayOfWeek() - 1, 'd')); }
+    function dayFrom(name) {
+      let part = name.split('-');
+      return timestamp.date(int(part[0]), int(part[1]), int(part[2]));
+    }
+    function joinedAt(uid) {
+      return inIndia(get(/databases/$(database)/documents/users/$(uid)).data.createdAt);
+    }
+    // Switched on under "usage data", on or before this visit. Without it nothing about visits may be written.
+    function mayCount(uid) {
+      let settings = getAfter(/databases/$(database)/documents/users/$(uid)/shelf/preferences);
+      return settings != null && settings.data.privacy.analytics == true;
+    }
+
+    match /users/{uid} {
+      // Name and email are copied from the sign-in, so the team can find someone who writes to us.
+      allow update: if isMe(uid)
+        && onlyChanges(['name', 'email', 'seenAt'])
+        && sentNow().name is string && sentNow().name.size() <= 120
+        && sentNow().email == request.auth.token.email
+        && sentNow().seenAt == request.time;
+
+      match /activity/{id} {
+        allow read, delete: if isMe(uid);
+        // The account itself is counted for everyone, once.
+        allow create: if isMe(uid) && id == 'step_join'
+          && sentNow() == {
+            'labels': ['join', 'join|' + weekName(joinedAt(uid))],
+            'day': dayName(joinedAt(uid))
+          };
+        allow create, update: if isMe(uid) && mayCount(uid)
+          && (isVisit(id, sentNow(), inIndia(request.time), weekName(joinedAt(uid))) || isTripMark(id, sentNow()));
+        // A first time stays the first time, so steps are written once.
+        allow create: if isMe(uid) && mayCount(uid) && isStep(id, sentNow(), inIndia(request.time), joinedAt(uid));
+      }
+    }
+    function isVisit(id, sent, now, joinedWeek) {
+      return sent.day == dayName(now) && (
+        (id == 'day_' + dayName(now)
+          && sent == { 'labels': ['day:' + dayName(now)], 'day': sent.day })
+        || (id == 'week_' + weekName(now)
+          && sent == {
+            'labels': ['week:' + weekName(now), 'week:' + weekName(now) + '|' + joinedWeek], 'day': sent.day
+          })
+        || (id == 'month_' + monthName(now)
+          && sent == { 'labels': ['month:' + monthName(now)], 'day': sent.day })
+        || (id == 'last'
+          && sent == { 'labels': ['counted', 'counted|' + joinedWeek], 'seen': dayName(now), 'day': sent.day })
+      );
+    }
+    function isStep(id, sent, now, joined) {
+      let step = id.split('_')[1];
+      let first = [step, step + '|' + weekName(joined)];
+      let soon = ['soon', 'soon|' + weekName(joined)];
+      return id in ['step_save', 'step_plan', 'step_went']
+        && sent.keys().hasOnly(['labels', 'day'])
+        && sent.day == dayName(now)
+        && sent.labels == (step == 'plan' && dayFrom(sent.day) <= dayFrom(dayName(joined)) + duration.value(7, 'd')
+          ? first.concat(soon) : first);
+    }
+    // The outline of a plan: where, when, how many. Made once, and changed when the plan changes or has happened.
+    function isTripMark(id, sent) {
+      let made = dayFrom(sent.day);
+      return id.matches('trip_[A-Za-z0-9_-]{1,200}')
+        && sent.keys().hasOnly(['labels', 'day', 'trip'])
+        && sent.day == (resource == null ? dayName(inIndia(request.time)) : resource.data.day)
+        && sent.labels.join(',').matches('trip,made:' + weekName(made) + '(,place:[a-z-]{2,40}[|]' + monthName(made)
+          + '){1,12}' + (sent.trip.happened ? ',happened:[0-9]{4}-[0-9]{2}-[0-9]{2}' : ''))
+        && sent.trip.keys().hasOnly(['id', 'places', 'start', 'nights', 'people', 'with', 'happened'])
+        && 'trip_' + sent.trip.id == id
+        && sent.trip.places is list && sent.trip.places.size() <= 12
+        && (sent.trip.start == null || sent.trip.start.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'))
+        && sent.trip.nights is int && sent.trip.people is int
+        && sent.trip.with is string && sent.trip.with.size() <= 20
+        && sent.trip.happened is bool;
+    }
+
+    // STAFF ----------------------------------------------------------------------------------------------------
+
+    // Someone is staff when admins/{their id} exists with one of the four roles, and they signed in with Google.
+    // A password alone never opens the panel, so a guessed one can't either.
+    function staffRole() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role;
+    }
+    function isStaff(roles) {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && staffRole() in roles;
+    }
+    function everyRole() { return ['owner', 'support', 'checker', 'numbers']; }
+
+    // A change by staff must arrive together with a new line in the history that says who did what to whom.
+    // The changed document points at that line, so one can't be sent without the other.
+    function isLogged(about, dids) {
+      let id = request.resource.data.change;
+      let line = getAfter(/databases/$(database)/documents/history/$(id)).data;
+      return !exists(/databases/$(database)/documents/history/$(id))
+        && line.by == request.auth.uid
+        && line.about == about
+        && line.did in dids;
+    }
+    function saysWhy() {
+      return getAfter(/databases/$(database)/documents/history/$(request.resource.data.change)).data.why.size() >= 10;
+    }
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // The history can be added to and read. Nobody can change or remove a line, owners included. So it never holds a
+    // traveller's name: their account can be deleted, and a name in here would stay behind.
+    match /history/{line} {
+      allow read: if isStaff(['owner', 'support', 'checker']);
+      allow create: if isStaff(['owner', 'support', 'checker'])
+        && request.resource.data.keys().hasOnly(['by', 'byName', 'did', 'about', 'aboutName', 'why', 'at'])
+        && request.resource.data.keys().hasAll(['by', 'byName', 'did', 'about', 'aboutName', 'why', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.byName
+          == get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.name
+        && request.resource.data.at == request.time
+        && request.resource.data.did is string && request.resource.data.did.size() <= 40
+        && request.resource.data.about is string && request.resource.data.about.size() <= 128
+        && request.resource.data.aboutName is string && request.resource.data.aboutName.size() <= 120
+        && (request.resource.data.aboutName == '' || !request.resource.data.did.matches('person[.].*'))
+        && request.resource.data.why is string && request.resource.data.why.size() <= 1000;
+    }
+
+    // The team. Owners add people and change roles, but never their own, so there is always an owner left.
+    // The very first owner is added by hand in the Firebase console.
+    match /admins/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isStaff(['owner']));
+      allow list: if isStaff(['owner']);
+      allow create, update: if isStaff(['owner'])
+        && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'since', 'change'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200
+        && request.resource.data.role in ['owner', 'support', 'checker', 'numbers', 'none']
+        && isLogged(uid, ['staff.add', 'staff.role', 'staff.remove']);
+    }
+
+    // People. Support and owners can see who someone is and pause them. They can't change anything else.
+    match /users/{uid} {
+      allow read: if isStaff(['owner', 'support']);
+      allow update: if isStaff(['owner', 'support'])
+        && uid != request.auth.uid
+        && onlyChanges(['paused', 'change'])
+        && request.resource.data.paused is bool
+        && existsAfter(/databases/$(database)/documents/pauses/$(uid)) == request.resource.data.paused
+        && isLogged(uid, ['person.pause', 'person.restore'])
+        && saysWhy();
+      match /activity/{any} {
+        allow read: if isStaff(['owner', 'support']);
+      }
+      // What someone keeps is private: trips, notes, saved places. It opens for one hour, after writing down why.
+      // Preferences are the exception, because they say how a person wants to be treated.
+      match /trips/{trip} {
+        allow read: if isStaff(['owner', 'support']) && hasOpened(uid);
+      }
+      match /shelf/{name} {
+        allow get: if isStaff(['owner', 'support']) && (name == 'preferences' || hasOpened(uid));
+      }
+    }
+    // A pause is also written down outside the account, so deleting the account and opening it again doesn't lift it.
+    match /pauses/{uid} {
+      allow create, update: if isStaff(['owner', 'support'])
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time
+        && getAfter(/databases/$(database)/documents/users/$(uid)).data.paused == true;
+      allow delete: if isStaff(['owner', 'support'])
+        && getAfter(/databases/$(database)/documents/users/$(uid)).data.paused == false;
+    }
+    function hasOpened(uid) {
+      return get(/databases/$(database)/documents/openings/$(request.auth.uid + '_' + uid)).data.at
+        > request.time - duration.value(1, 'h');
+    }
+    match /openings/{id} {
+      allow get: if isStaff(['owner', 'support']) && id.matches(request.auth.uid + '_.*');
+      allow create, update: if isStaff(['owner', 'support'])
+        && request.resource.data.keys().hasOnly(['by', 'about', 'at', 'change'])
+        && request.resource.data.by == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.about
+        && request.resource.data.at == request.time
+        && isLogged(request.resource.data.about, ['person.open'])
+        && saysWhy();
+    }
+
+    // Counting. These small documents hold no names, so every role can use them, "numbers" included.
+    match /{path=**}/activity/{any} {
+      allow list: if isStaff(everyRole());
+    }
+
+    // Businesses. A listing can't be approved until all four checks have passed, whoever asks.
+    match /businesses/{id} {
+      allow read: if isStaff(['owner', 'checker']);
+      allow update: if isStaff(['owner', 'checker'])
+        && resource.data.owner != request.auth.uid
+        && (
+          (onlyChanges(['checks', 'change'])
+            && resource.data.status != 'approved'
+            && isLogged(id, ['business.check']))
+          || (onlyChanges(['status', 'change'])
+            && (
+              (request.resource.data.status == 'approved'
+                && allChecksPassed(resource.data.checks)
+                && isLogged(id, ['business.approve']))
+              || (request.resource.data.status == 'declined' && isLogged(id, ['business.decline']) && saysWhy())
+              || (request.resource.data.status == 'paused' && isLogged(id, ['business.pause']) && saysWhy())
+            ))
+        );
+    }
+    function allChecksPassed(checks) {
+      return checks.registration.state == 'passed'
+        && checks.place.state == 'passed'
+        && checks.owner.state == 'passed'
+        && checks.safety.state == 'passed';
+    }
+
+    // Reports from the safety centre. What the person wrote can never be edited.
+    match /reports/{id} {
+      allow read: if isStaff(['owner', 'support', 'checker']);
+      allow update: if isStaff(['owner', 'support', 'checker'])
+        && resource.data.status != 'closed'
+        && onlyChanges(['status', 'holder', 'holderName', 'answeredAt', 'closedAt', 'outcome', 'change'])
+        && request.resource.data.status in ['open', 'closed', resource.data.status]
+        && (request.resource.data.status != 'closed' || request.resource.data.outcome.size() >= 10)
+        && isLogged(id, ['report.take', 'report.answer', 'report.close']);
     }
   }
 }

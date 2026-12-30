@@ -70,7 +70,9 @@ These values are visible to anyone who opens the site. Never put a password or k
 | Account | `/sign-in`, `/sign-up`, `/forgot-password`, `/email-link`, `/profile`, `/settings`, `/settings/account`, `/settings/privacy`, `/settings/integrations` |
 | Support and legal | `/safety`, `/help`, `/privacy`, `/terms`, `/credits` |
 
-Every page is built. None is a placeholder. The partner and administration portals are separate projects.
+Every page is built. None is a placeholder.
+
+The team's own panel is a separate app in [`admin/`](admin/README.md). It isn't published yet, and until then it runs on sample people. The portal for businesses isn't built yet.
 
 ## What is real and what isn't
 
@@ -155,10 +157,10 @@ Run on 29 and 30 December 2026, on a Mac.
 
 | Check | Result |
 | --- | --- |
-| Every test, server version | 440 of 440 passed |
-| Every test, static version on Firebase's own local server | 440 of 440 passed |
-| Every test with accounts on, against the emulators, server version | 511 of 511 passed |
-| Every test with accounts on, against the emulators, static version | 511 of 511 passed |
+| Every test, server version | 445 of 445 passed |
+| Every test, static version on Firebase's own local server | 445 of 445 passed |
+| Every test with accounts on, against the emulators, server version | 524 of 524 passed |
+| Every test with accounts on, against the emulators, static version | 524 of 524 passed |
 | The security rules, with each of their 60 conditions switched off in turn | The tests noticed 58. The other two are doubled by the condition beside them |
 | One account on a laptop in Chromium and an iPhone-sized window in Safari's engine | Trips and notes went both ways. Sign-up, Google, email links and deletion worked |
 | The live Firebase site | All 72 pages and their redirects work. A trip planned, saved and shared on a phone and a desktop size, no errors |
@@ -204,6 +206,7 @@ The browser tests use Chromium. GitHub checks code style, types and the build, b
 | [ACCOUNTS.md](ACCOUNTS.md) | Switching accounts on, what they hold, and the limits of the free plan |
 | [API_INTEGRATION.md](API_INTEGRATION.md) | Connecting a backend |
 | [ASSET_CREDITS.md](ASSET_CREDITS.md) | Photographs, fonts and their licences |
+| [admin/README.md](admin/README.md) | The team's panel: what it counts, who may see what, what it still needs |
 | [AGENTS.md](AGENTS.md) | Rules for AI coding tools |
 
 ## Licence

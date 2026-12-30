@@ -4,5 +4,11 @@
  */
 export const EDITIONS: Record<string, string> = { "2026-12": "December 2026" };
 
+/**
+ * Where people can write about their data. The privacy policy has to show one before accounts are switched on, and a test
+ * fails if it doesn't. Use an address that belongs to Avara, not to a person.
+ */
+export const CONTACT = "";
+
 export const EDITION = Object.keys(EDITIONS).at(-1)!;
 export const EDITED = EDITIONS[EDITION];

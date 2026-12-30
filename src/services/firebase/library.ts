@@ -17,6 +17,7 @@ import {
   initializeFirestore,
   runTransaction,
   serverTimestamp,
+  updateDoc,
   type CollectionReference,
   type DocumentReference,
   type Timestamp,
@@ -26,6 +27,7 @@ import {
 import { DEFAULTS } from "@/data/defaults";
 import { EDITION } from "@/data/legal";
 import { uid } from "@/lib/format";
+import { stepDoc, tripDoc, visitDocs, type ActivityDoc } from "@/lib/visits";
 import type { ConsentRecord, PrivacySettings, Settings, Shelf, Trip } from "@/types";
 import type { AvaraApi } from "../types";
 import { app, auth, person, toUser } from "./app";
@@ -40,6 +42,7 @@ if (ACCOUNTS === "emulator") connectFirestoreEmulator(db, EMULATORS.host, EMULAT
 const home = (who: string) => doc(db, "users", who),
   tripsOf = (who: string) => collection(db, "users", who, "trips"),
   consentsOf = (who: string) => collection(db, "users", who, "consents"),
+  activityOf = (who: string) => collection(db, "users", who, "activity"),
   shelfOf = (who: string) => doc(db, "users", who, "shelf", "saved"),
   settingsOf = (who: string) => doc(db, "users", who, "shelf", "preferences");
 /** An id has to be usable as part of a document's address. */
@@ -145,10 +148,11 @@ export const settings: AvaraApi["settings"] = {
 };
 
 /** The most deletions to send at once. Firestore takes 500. */
-const LOT = 400;
+const LOT = 400,
+  FEW = 10;
 
-async function empty(from: CollectionReference) {
-  const all = (await getDocs(from)).docs;
+async function empty(from: CollectionReference, except?: string) {
+  const all = (await getDocs(from)).docs.filter((d) => d.id !== except);
   for (let i = 0; i < all.length; i += LOT) {
     const lot = writeBatch(db);
     all.slice(i, i + LOT).forEach((d) => lot.delete(d.ref));
@@ -158,6 +162,7 @@ async function empty(from: CollectionReference) {
 /** Delete everything kept for someone. */
 async function clear(who: string) {
   await empty(tripsOf(who));
+  await empty(activityOf(who));
   // The account goes in the same step as the records of what was agreed to. From then on nothing new can be added.
   const records = (await getDocs(consentsOf(who))).docs,
     step = writeBatch(db);
@@ -167,6 +172,7 @@ async function clear(who: string) {
   // Records that didn't fit in that step, and anything another device got in just before it.
   await empty(consentsOf(who));
   await empty(tripsOf(who));
+  await empty(activityOf(who));
 }
 /** Firebase only deletes a sign-in soon after someone has proved who they are. */
 async function prove(p: Person, password?: string) {
@@ -186,7 +192,7 @@ export const account: AvaraApi["account"] = {
     attempt(async () => {
       await person(who);
       const at = (await getDoc(home(who))).data();
-      return at ? { since: iso(at.createdAt) } : null;
+      return at ? { since: iso(at.createdAt), paused: at.paused === true } : null;
     }),
 
   open: (who, edition) =>
@@ -237,6 +243,47 @@ export const account: AvaraApi["account"] = {
         out.push({ id: d.id, about, given, edition, at: iso(at) });
       });
       return out.sort((a, b) => a.at.localeCompare(b.at));
+    }),
+
+  visit: (who, { day, joined, counting, steps, trips, gone }) =>
+    attempt(async () => {
+      const p = await person(who),
+        at = (id: string) => doc(activityOf(who), id),
+        missing = async (id: string) => !(await getDoc(at(id))).exists();
+      await updateDoc(home(who), {
+        name: toUser(p).name.slice(0, 120),
+        email: p.email,
+        seenAt: serverTimestamp(),
+      });
+      const first = writeBatch(db),
+        add = (to: typeof first, { id, ...rest }: ActivityDoc) => to.set(at(id), rest);
+      if (await missing("step_join")) add(first, stepDoc("join", joined, joined));
+      if (!counting) {
+        await first.commit();
+        await empty(activityOf(who), "step_join");
+        return null;
+      }
+      for (const mark of visitDocs(day, joined)) add(first, mark);
+      // A first time stays the first time.
+      for (const step of steps) if (await missing(`step_${step}`)) add(first, stepDoc(step, day, joined));
+      await first.commit();
+      // A few at a time, because the rules check every one of them.
+      for (let i = 0; i < trips.length; i += FEW) {
+        const lot = writeBatch(db);
+        for (const outline of trips.slice(i, i + FEW)) {
+          const before = (await getDoc(at(`trip_${outline.id}`))).data();
+          add(lot, tripDoc(outline, before?.day ?? day));
+        }
+        await lot.commit();
+      }
+      for (const id of gone) await deleteDoc(at(`trip_${id}`));
+      return null;
+    }),
+
+  visits: (who) =>
+    attempt(async () => {
+      await person(who);
+      return (await getDocs(activityOf(who))).docs.map((d) => ({ ...d.data(), id: d.id }) as ActivityDoc);
     }),
 
   remove: (who, password) =>

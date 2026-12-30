@@ -34,8 +34,9 @@ src/
   store/          The visitor's trips, saved places, settings, and keeping them in step with an account
   hooks/          Shared hooks for the interface, listings, planner and address
   lib/            Plain functions: budget, planner, sharing, exports, dates, validation
-  styles/         paper.css for materials, motion.css for movement
+  styles/         brand.css for colour and type, paper.css for materials, motion.css for movement
   types/          The data model
+admin/            The team's own panel. A separate app with its own README, build and tests
 tests/e2e/        Browser tests
 tests/unit/       Merging and syncing, without a browser
 tests/accounts/   Accounts and the security rules, against Firebase's emulators
@@ -178,6 +179,7 @@ With `NEXT_PUBLIC_FIREBASE_EMULATOR=1`, these run too:
 | --- | --- |
 | `rules.spec.ts` | What the database refuses, asked directly and around the app |
 | `signing-in.spec.ts` | Sign-up, sign-in, Google, password reset, confirming an email, sign-ups cut off halfway |
+| `counting.spec.ts` | What is noted about visits, only after a yes, and paused accounts |
 | `two-browsers.spec.ts` | A laptop and a phone with one account: saving, editing, deleting, both at once |
 | `in-step.spec.ts` | Lost connections, moving in, signing out, a second person on the same browser |
 | `leaving.spec.ts` | Download, consent records, deletion |

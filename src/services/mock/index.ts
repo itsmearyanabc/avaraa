@@ -187,6 +187,8 @@ export const mockApi: AvaraApi = {
     open: noAccounts,
     details: noAccounts,
     consents: noAccounts,
+    visit: noAccounts,
+    visits: noAccounts,
     remove: noAccounts,
     abandon: noAccounts,
   },

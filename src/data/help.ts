@@ -111,7 +111,7 @@ export const help: { id: string; title: string; items: HelpItem[] }[] = [
       {
         q: "Does Avara track me?",
         a: HAS_ACCOUNTS
-          ? "No. There are no analytics or ads here. Google's sign-in script loads only if you choose to continue with Google."
+          ? "No. There are no ads here and nothing from an analytics company. We count your visits ourselves, only if you said yes. Google's sign-in script loads only if you choose to continue with Google."
           : "No. There are no analytics, ads or third-party scripts here.",
         link: ["Privacy policy", "/privacy"],
       },

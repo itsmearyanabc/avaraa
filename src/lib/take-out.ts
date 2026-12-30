@@ -11,8 +11,12 @@ async function fromAccount(id: string) {
   // Fetch the newest version first, so the file holds what other devices have saved as well.
   await check();
   const { api } = await import("@/services"),
-    [details, agreed] = await Promise.all([api.account.details(id), api.account.consents(id)]);
-  return details.ok && agreed.ok
+    [details, agreed, visits] = await Promise.all([
+      api.account.details(id),
+      api.account.consents(id),
+      api.account.visits(id),
+    ]);
+  return details.ok && agreed.ok && visits.ok
     ? {
         id,
         opened: useAvara.getState().account?.since,
@@ -20,6 +24,7 @@ async function fromAccount(id: string) {
         emailConfirmed: details.data.confirmed,
         signsInWith: details.data.ways,
         agreedTo: agreed.data,
+        visits: visits.data,
       }
     : null;
 }

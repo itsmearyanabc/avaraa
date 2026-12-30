@@ -1,0 +1,87 @@
+/* The part of the design system that every Avara screen shares: colours, type and spacing.
+   Used by the website (src/app/globals.css) and by the team panel (admin/src/styles.css). */
+
+/* Brand colours are sampled from the official logo artwork (see DESIGN_SYSTEM.md). */
+@theme {
+  --color-teal: #014046;
+  --color-teal-deep: #012e33;
+  --color-lime: #ccfb48;
+  --color-ivory: #fef5d3;
+  --color-paper: #fffdf3;
+  --color-ocean: #43d9c5;
+  --color-ocean-deep: #0a6f6c;
+  --color-sunset: #ff7248;
+  --color-sunset-deep: #b93a14;
+  --color-sun: #ffd65a;
+  --color-sand: #f3e5c8;
+  --color-sky: #cdedf6;
+  --color-ink: #172b2a;
+  --color-ink-soft: #48605e;
+  --color-line: #d9cda6;
+
+  --font-display: var(--font-bagel), "DM Sans", system-ui, sans-serif;
+  --font-sans: var(--font-dm), var(--font-hind), system-ui, sans-serif;
+  --font-hand: var(--font-kalam), "Comic Sans MS", cursive;
+
+  --breakpoint-xs: 26rem;
+  --breakpoint-3xl: 112rem;
+  --ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.125rem, 4vw, 3rem);
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.012em;
+  }
+  .h-xl {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.014em;
+    font-size: clamp(2.5rem, 6.2vw, 5.25rem);
+  }
+  .h-lg {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+  }
+  .h-md {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.1;
+    font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+  }
+  .h-sm {
+    font-weight: 700;
+    font-size: 1.125rem;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  .hand {
+    font-family: var(--font-hand);
+    line-height: 1.35;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--color-ocean);
+    transition: text-decoration-color 0.15s;
+  }
+  .link:hover {
+    text-decoration-color: var(--color-sunset);
+  }
+}

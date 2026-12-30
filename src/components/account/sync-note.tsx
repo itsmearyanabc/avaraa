@@ -80,6 +80,11 @@ export function SyncNote({ className }: { className?: string }) {
         </Link>
       </>
     );
+  } else if (state === "paused") {
+    loud = true;
+    icon = <CloudAlert />;
+    text =
+      "Our team has paused your account, so it takes nothing new. You can still read, download and delete what's in it.";
   } else if (state === "refused") {
     loud = true;
     icon = <CloudAlert />;

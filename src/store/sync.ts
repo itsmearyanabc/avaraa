@@ -19,6 +19,7 @@ import {
 } from "@/lib/library";
 import { api } from "@/services";
 import type { Result, Settings, Shelf, Trip } from "@/types";
+import { visitToNote } from "./visits";
 import { BLANK, catchUp, isCatchingUp, START, useAvara, type SyncStatus } from ".";
 
 /** Wait for a pause in someone's typing or dragging before sending it. */
@@ -45,6 +46,10 @@ function create(who: string) {
     paused = false,
     /** The account isn't open, so whatever is in this browser is nowhere else. */
     alone = false,
+    /** The team has paused the account. It can be read, but it takes nothing new. */
+    onHold = false,
+    noting: Promise<void> | null = null,
+    unwelcome = "",
     running: Promise<void> | null = null,
     again = false,
     edited = false,
@@ -136,6 +141,7 @@ function create(who: string) {
     if (!opened.ok) return opened;
     if (!opened.data) return closed();
     const { since } = opened.data;
+    onHold = !!opened.data.paused;
     const [trips, shelf, settings] = await Promise.all([
       api.trips.list(who),
       api.shelf.get(who),
@@ -212,6 +218,7 @@ function create(who: string) {
       if (trouble) return trouble;
       look = false;
     }
+    if (onHold) return null;
     // Sending one thing can bring another home, so go round until nothing is left.
     for (let round = 0; round < 8 && here(); round++) {
       const homes = todo();
@@ -227,6 +234,26 @@ function create(who: string) {
       }
     }
     return null;
+  }
+
+  /** Note the visit, once everything else is safe. If it doesn't work out nobody is bothered, and the next look tries again. */
+  function note() {
+    const what = !noting && here() ? visitToNote(useAvara.getState()) : null,
+      asked = JSON.stringify(what);
+    if (!what || asked === unwelcome) return;
+    noting = (async () => {
+      const r = await api.account.visit(who, what.visit);
+      if (!r.ok) {
+        if (r.code === "invalid") unwelcome = asked;
+      } else {
+        catchUp();
+        if (here()) useAvara.setState((s) => ({ account: { ...s.account!, noted: what.noted } }));
+      }
+    })()
+      .catch(() => {})
+      .finally(() => {
+        noting = null;
+      });
   }
 
   const after = (ms: number, thenLook = false) => {
@@ -265,12 +292,16 @@ function create(who: string) {
       offAuth ??= api.auth.watch((u) => {
         if (u?.id !== who) ended();
       });
-      if (todo().length || edited) {
+      if (onHold) {
+        say("paused");
+        after(BEAT, true);
+      } else if (todo().length || edited) {
         say("saving");
         after(PAUSE);
       } else {
         say(waiting().length ? "refused" : "saved");
         after(BEAT, true);
+        note();
       }
     })().finally(() => {
       running = null;
@@ -343,6 +374,7 @@ function create(who: string) {
       paused = true;
       clearTimeout(timer);
       await running;
+      await noting;
     },
     resume() {
       paused = false;

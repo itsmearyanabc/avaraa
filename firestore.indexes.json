@@ -1,10 +1,29 @@
 {
-  "indexes": [],
+  "indexes": [
+    {
+      "collectionGroup": "history",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "about", "order": "ASCENDING" },
+        { "fieldPath": "at", "order": "DESCENDING" }
+      ]
+    }
+  ],
   "fieldOverrides": [
     { "collectionGroup": "trips", "fieldPath": "days", "indexes": [] },
     { "collectionGroup": "trips", "fieldPath": "notes", "indexes": [] },
     { "collectionGroup": "trips", "fieldPath": "packed", "indexes": [] },
     { "collectionGroup": "shelf", "fieldPath": "items", "indexes": [] },
-    { "collectionGroup": "shelf", "fieldPath": "outings", "indexes": [] }
+    { "collectionGroup": "shelf", "fieldPath": "outings", "indexes": [] },
+    {
+      "collectionGroup": "activity",
+      "fieldPath": "labels",
+      "indexes": [{ "arrayConfig": "CONTAINS", "queryScope": "COLLECTION_GROUP" }]
+    },
+    {
+      "collectionGroup": "activity",
+      "fieldPath": "seen",
+      "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]
+    }
   ]
 }

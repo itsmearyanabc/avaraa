@@ -16,7 +16,7 @@ Use `<AvaraLogo />` from `src/components/brand/logo.tsx`. Keep it on teal, keep 
 
 ## Colour
 
-Tokens live in `src/app/globals.css` under `@theme`, which makes each one a Tailwind class (`bg-teal`, `text-lime`). Teal, lime and ivory are sampled from the logo file, so they differ slightly from the hex values in the original brief.
+Tokens live in `src/styles/brand.css` under `@theme`, which the website and the admin panel share. That makes each one a Tailwind class (`bg-teal`, `text-lime`). Teal, lime and ivory are sampled from the logo file, so they differ slightly from the hex values in the original brief.
 
 | Token | Hex | Used for |
 | --- | --- | --- |

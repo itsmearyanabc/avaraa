@@ -23,6 +23,7 @@ A travel planner for India that looks like a paper scrapbook. It is a frontend o
 - Set prices in DM Sans. The display face has no ₹.
 - Give every list a loading, an empty and a failed state.
 - Write like a friend with a good plan: short, specific, no slang for its own sake, no emoji.
+- Treat `admin/` as a separate app. Read `admin/README.md` first and run its own checks. The two share `firestore.rules` and `src/lib/visits.ts`, so after changing either run the tests on both sides.
 
 ## Before you finish
 

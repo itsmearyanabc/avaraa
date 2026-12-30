@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, type Clause } from "@/components/legal/legal-page";
+import { CONTACT } from "@/data/legal";
 import { HAS_ACCOUNTS } from "@/lib/accounts";
 
 export const metadata: Metadata = {
@@ -130,7 +131,8 @@ const withAccounts: Clause[] = [
         <p>
           If you open an account, we keep your trips, saved places and preferences for you, so they&rsquo;re on every
           device you sign in to. We don&rsquo;t sell them or use them for adverts, and nobody else who uses Avara can
-          see them. You can download or delete the lot whenever you like.
+          see them. A few people on our team can see who you are, and can open your trips only for a reason they have to
+          write down. You can download or delete the lot whenever you like.
         </p>
       </>
     ),
@@ -155,11 +157,12 @@ const withAccounts: Clause[] = [
     body: (
       <>
         <ul>
-          <li>Your name and email address, and when you signed up and last signed in.</li>
+          <li>Your name and email address, when you signed up, the week you joined, and when you last came by.</li>
           <li>Trips, with their notes and packing lists.</li>
           <li>Saved places, collections, evenings out and free afternoons.</li>
           <li>Your travel preferences, permissions and notification choices.</li>
           <li>What you agreed to, and when.</li>
+          <li>Notes about your visits, only if you said yes to counting them.</li>
         </ul>
         <p>
           Your password goes straight to the sign-in service, which scrambles it before storing it. We can&rsquo;t read
@@ -167,7 +170,8 @@ const withAccounts: Clause[] = [
           address and where your profile picture is, and we don&rsquo;t use the picture.
         </p>
         <p>
-          We use all this to show you your own things and for nothing else. We send two kinds of email: a link to
+          We use this to show you your own things, to help you when you write to us, and to deal with accounts that harm
+          others. Notes about visits only tell us whether Avara is any use. We send two kinds of email: a link to
           confirm your address when you sign up, and a link to choose a new password when you ask for one.
         </p>
       </>
@@ -179,13 +183,56 @@ const withAccounts: Clause[] = [
     body: (
       <>
         <p>
-          On Google Firebase, which stores them on our behalf. Your trips, saved places and preferences are in Mumbai.
-          The sign-in service, with your name, email and scrambled password, runs in the United States. To spot abuse,
-          it also notes the browser and the IP address you sign in from. It keeps those addresses for a few weeks.
+          On Google Firebase, which stores them on our behalf. Your name, email, trips, saved places and preferences are
+          in Mumbai. The sign-in service, which also holds your name and email, and your scrambled password, runs in the
+          United States. To spot abuse, it also notes the browser and the IP address you sign in from. It keeps those
+          addresses for a few weeks.
         </p>
         <p>
-          Everything is encrypted on its way there and while it&rsquo;s stored. Each account can be opened only by the
-          person it belongs to. The people who run Avara can reach the database to keep it working.
+          Everything is encrypted on its way there and while it&rsquo;s stored. Nobody else who uses Avara can open your
+          account. The people who run Avara can reach the database to keep it working.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "team",
+    title: "What our team can see",
+    body: (
+      <>
+        <p>The people on our support team, and the owners of Avara, can see:</p>
+        <ul>
+          <li>Your name and email address, when you joined and when you last came by.</li>
+          <li>Your travel preferences and permissions, and which terms you agreed to.</li>
+          <li>Notes about your visits, if you said yes to counting them.</li>
+        </ul>
+        <p>
+          Your trips, notes and saved places stay closed. To help you, or to look into harm, one of them can open yours
+          for an hour, after writing down why. That is kept in a history nobody on the team can edit. They can also
+          pause an account that harms others. You can still read, download and delete what&rsquo;s in a paused account.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "counting",
+    title: "Counting visits",
+    body: (
+      <>
+        <p>
+          We ask when you open an account, and it stays off unless you say yes. Then, while you&rsquo;re signed in, we
+          note which days you come by, the first time you save a place, keep a plan and finish a trip, and for each trip
+          you keep: where, when, how many nights, how many people and what kind of group. Never its title, your notes or
+          what you planned for each day.
+        </p>
+        <p>
+          These notes are in your account, so they aren&rsquo;t anonymous. We use them to count how many people come
+          back and which places they go to. Colleagues who only work with numbers can read the notes, but not whose they
+          are by name. Turn off{" "}
+          <Link href="/settings/privacy" className="link font-semibold">
+            Count my visits
+          </Link>{" "}
+          and we delete them. The week you joined stays, because we count accounts either way.
         </p>
       </>
     ),
@@ -198,10 +245,10 @@ const withAccounts: Clause[] = [
     body: (
       <>
         <p>
-          There are no analytics or adverts here. Fonts and photographs come from the same place as the page. Your
-          browser contacts Google Firebase only once you use an account, and loads Google&rsquo;s sign-in script only if
-          you choose to continue with Google. A &ldquo;Directions&rdquo; link opens Google Maps. Google&rsquo;s own
-          policy covers its sign-in window and its maps.
+          There are no adverts here, and nothing from an analytics company. Fonts and photographs come from the same
+          place as the page. Your browser contacts Google Firebase only once you use an account, and loads
+          Google&rsquo;s sign-in script only if you choose to continue with Google. A &ldquo;Directions&rdquo; link
+          opens Google Maps. Google&rsquo;s own policy covers its sign-in window and its maps.
         </p>
         <Hosting />
       </>
@@ -216,9 +263,11 @@ const withAccounts: Clause[] = [
         <Link href="/settings/account#leaving" className="link font-semibold">
           account settings
         </Link>
-        . Your trips, saved places, preferences and records leave the database straight away, and then the sign-in goes
-        too. Google clears the sign-in details out of its systems, backups included, within 180 days. If you change your
-        mind halfway through signing up, press &ldquo;Stop, and forget me&rdquo; and we delete what we had by then.
+        . Your trips, saved places, preferences, records and notes about visits leave the database straight away, and
+        then the sign-in goes too. Google clears the sign-in details out of its systems, backups included, within 180
+        days. If you change your mind halfway through signing up, press &ldquo;Stop, and forget me&rdquo; and we delete
+        what we had by then. If our team ever paused your account or opened your trips, our own record of that stays:
+        who did it, when, why, and your account number. It has no name or email address in it.
       </p>
     ),
   },
@@ -265,6 +314,20 @@ const withAccounts: Clause[] = [
   },
 ];
 
+const contact: Clause = {
+  id: "contact",
+  title: "Ask us, or complain",
+  body: (
+    <p>
+      Write to{" "}
+      <a href={`mailto:${CONTACT}`} className="link font-semibold">
+        {CONTACT}
+      </a>{" "}
+      about anything on this page, or to ask what we hold about you.
+    </p>
+  ),
+};
+
 export default function PrivacyPage() {
   return (
     <LegalPage
@@ -272,7 +335,7 @@ export default function PrivacyPage() {
       lead={
         HAS_ACCOUNTS ? "What we keep, where, and how to get rid of it." : "Short, because there isn't much to tell."
       }
-      clauses={HAS_ACCOUNTS ? withAccounts : withoutAccounts}
+      clauses={HAS_ACCOUNTS ? [...withAccounts, ...(CONTACT ? [contact] : [])] : withoutAccounts}
     />
   );
 }

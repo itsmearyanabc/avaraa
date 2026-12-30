@@ -61,6 +61,8 @@ export const firebaseApi: Pick<AvaraApi, "auth" | "account" | "trips" | "shelf" 
     open: late(library, (m) => m.account.open),
     details: late(library, (m) => m.account.details),
     consents: late(library, (m) => m.account.consents),
+    visit: late(library, (m) => m.account.visit),
+    visits: late(library, (m) => m.account.visits),
     remove: late(library, (m) => m.account.remove),
     abandon: late(library, (m) => m.account.abandon),
   },

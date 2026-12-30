@@ -54,11 +54,12 @@ export async function filed(id: string) {
   const list = async (path: string) =>
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ((await ask(`${USERS}/${id}/${path}?pageSize=300`)).documents ?? []).map((d: any) => plain({ mapValue: d })),
-    [home, trips, shelf, consents] = await Promise.all([
+    [home, trips, shelf, consents, activity] = await Promise.all([
       ask(`${USERS}/${id}`),
       list("trips"),
       list("shelf"),
       list("consents"),
+      list("activity"),
     ]);
   return {
     open: !!home.fields,
@@ -66,6 +67,8 @@ export async function filed(id: string) {
     saved: shelf.find((s: object) => "items" in s)?.items ?? [],
     preferences: shelf.find((s: object) => "prefs" in s) ?? null,
     consents,
+    activity,
+    home: home.fields ? plain({ mapValue: home }) : null,
   };
 }
 /** What is really in someone's account. Null once nobody can sign in with that address. */
@@ -153,8 +156,10 @@ export async function addNote(page: Page, text: string) {
 export async function withoutSaving(page: Page) {
   let cut = true;
   await page.route("**/_next/static/chunks/*.js", async (route) => {
-    const r = await route.fetch(),
-      body = await r.text();
+    const r = await route.fetch().catch(() => null),
+      body = await r?.text().catch(() => null);
+    // The page has moved on, and nobody is waiting for this file any more.
+    if (!r || body == null) return route.abort().catch(() => {});
     return cut && body.includes("Saving to the account:") ? route.abort() : route.fulfill({ response: r, body });
   });
   return () => {

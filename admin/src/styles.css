@@ -1,0 +1,118 @@
+@import "tailwindcss";
+/* Colours, type, buttons, fields and dialogs are the website's own, so the two can't drift apart. */
+@import "../../src/styles/paper.css";
+@import "../../src/styles/motion.css";
+@import "../../src/styles/brand.css";
+
+:root {
+  --font-bagel: "Bagel Fat One";
+  --font-dm: "DM Sans Variable";
+  --font-hind: "DM Sans Variable";
+  --font-kalam: "DM Sans Variable";
+}
+@theme {
+  /* Hairlines and chart grids: one step off the paper. */
+  --color-rule: #ebe2c4;
+  /* Chart ink. One colour for every chart, because each one shows one thing. */
+  --color-mark: #0a6f6c;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+body {
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+::selection {
+  background: var(--color-lime);
+  color: var(--color-teal);
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 3px solid var(--color-teal);
+  outline-offset: 2px;
+  border-radius: 5px;
+}
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+.on-dark :focus-visible {
+  outline-color: var(--color-lime);
+}
+.on-dark .on-light :focus-visible {
+  outline-color: var(--color-teal);
+}
+
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /* A page of the logbook. Flat, because working screens are calm. */
+  .leaf {
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: 5px 8px 4px 9px;
+  }
+  /* White card on white paper needs an outline to be seen as a button. */
+  .leaf .btn-paper,
+  .dlg .btn-paper {
+    box-shadow:
+      inset 0 0 0 1.5px #c9bc8d,
+      0 3px 0 var(--edge);
+  }
+  .rows > * + * {
+    border-top: 1px dashed var(--color-line);
+  }
+  .grid-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .grid-table th {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+    padding: 0.6rem 0.75rem;
+    white-space: nowrap;
+  }
+  .grid-table tbody :is(th, td) {
+    padding: 0.7rem 0.75rem;
+    border-top: 1px dashed var(--color-line);
+    vertical-align: top;
+  }
+  .grid-table :is(th, td):first-child {
+    padding-left: 0;
+  }
+  .grid-table :is(th, td):last-child {
+    padding-right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

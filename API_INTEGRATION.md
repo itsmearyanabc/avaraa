@@ -112,7 +112,8 @@ To move to a different provider, write the same five groups (`auth`, `account`, 
 - **`update` calls take a function, not a value.** It is given what the account holds at that moment and returns what it should hold. Run it inside a transaction, and again if something else got in first.
 - **A call names whose account it means.** Refuse with `signed-out` when that isn't the person signed in on this browser.
 - **What can't be read is reported, never dropped.** `trips.list` returns the ids it couldn't make sense of, so a newer version's trips aren't taken for deleted ones.
-- **`account.opened` says when the account was opened.** A different time means it was deleted and set up again, so nothing here is deleted to match it.
+- **`account.visit` notes that someone came by.** It keeps their name and email findable for the team, and counts the visit only if they said yes. `src/lib/visits.ts` has every document it writes.
+- **`account.opened` says when the account was opened,** and whether the team has paused it. A different time means it was deleted and set up again, so nothing here is deleted to match it.
 
 When bookings and quotations become real, store them on the server from the start and give them groups of their own.
 

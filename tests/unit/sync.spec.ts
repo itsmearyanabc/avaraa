@@ -62,6 +62,8 @@ function cloud(roll: (n: number) => number) {
       open: async () => NO,
       details: async () => NO,
       consents: async () => NO,
+      visit: async () => NO,
+      visits: async () => NO,
       remove: async () => NO,
       abandon: async () => NO,
     },

@@ -21,6 +21,7 @@ import type {
   Trip,
   User,
 } from "@/types";
+import type { ActivityDoc, Visit } from "@/lib/visits";
 
 export interface DestinationQuery {
   q?: string;
@@ -140,11 +141,15 @@ export interface AvaraApi {
   /** `who` is the signed-in person's id. Naming them in every call means one person's things can never land in another's account. */
   account: {
     /** When the account was opened. Null for someone who has signed in but not agreed to the terms yet. */
-    opened(who: string): Promise<Result<{ since: string } | null>>;
+    opened(who: string): Promise<Result<{ since: string; paused?: boolean } | null>>;
     /** Opens it, and records in the same step that these terms were agreed to. */
     open(who: string, edition: string): Promise<Result<{ since: string }>>;
     details(who: string): Promise<Result<AccountDetails>>;
     consents(who: string): Promise<Result<ConsentRecord[]>>;
+    /** Notes that they came by. Counts it only for someone who said yes, and forgets the rest for someone who said no. */
+    visit(who: string, visit: Visit): Promise<Result<null>>;
+    /** Everything noted about their visits, for the copy they can download. */
+    visits(who: string): Promise<Result<ActivityDoc[]>>;
     /** Deletes everything in the account, then the sign-in itself. If it is cut off it can be run again. */
     remove(who: string, password?: string): Promise<Result<null>>;
     /** For someone who signed in but stopped before agreeing to the terms. Leaves nothing about them behind. */

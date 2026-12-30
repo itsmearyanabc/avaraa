@@ -8,7 +8,7 @@ People can plan without an account. With one, their trips, saved places and pref
 
 Do these in order. All of them are in the [Firebase console](https://console.firebase.google.com/project/avaraa), project `avaraa`, unless it says otherwise.
 
-1. **Decide two things.** Accounts are for people who are 18 or over, because India's data protection law asks for a parent's consent below that age. And the privacy policy needs an address people can write to. Both pages should go past a lawyer.
+1. **Decide two things.** Accounts are for people who are 18 or over, because India's data protection law asks for a parent's consent below that age. And the privacy policy needs an address people can write to: put it in `CONTACT` in `src/data/legal.ts`. A test fails if accounts are live without one. Both pages should go past a lawyer.
 2. **Create the database.** Firestore Database, then Create database. Choose the location `asia-south1` (Mumbai) and production mode. The location can never be changed, and the privacy policy says Mumbai.
 3. **Publish the rules** with `npm run deploy:rules`. They decide who may read what, so they have to be there before anybody signs up.
 4. **Turn on the two ways of signing in.** Security, Authentication, Sign-in method: Email/Password, and Google. Leave "Email link" off.
@@ -51,15 +51,20 @@ That runs every other test too, and starts the emulators if they aren't running.
 
 | Address in Firestore | Holds |
 | --- | --- |
-| `users/{id}` | When the account was opened, and which edition of the terms was accepted |
+| `users/{id}` | Name, email, when the account was opened, when they last came by, and which edition of the terms was accepted |
 | `users/{id}/trips/{trip}` | One trip, with its notes and packing list |
 | `users/{id}/shelf/saved` | Saved places, collections, evenings and afternoons out |
 | `users/{id}/shelf/preferences` | Travel preferences, permissions, notification choices |
 | `users/{id}/consents/{record}` | One line for each thing agreed to or changed, with the time. Written once, never edited |
+| `users/{id}/activity/{mark}` | The week they joined. For people who said yes to "Count my visits", also the days they came by and an outline of each trip. `src/lib/visits.ts` lists them |
 
-Names, emails and passwords are in Firebase Authentication, not in the database. Conversations, practice bookings and quotation requests never leave the browser.
+Passwords are only in Firebase Authentication. Conversations, practice bookings and quotation requests never leave the browser.
 
-**Only the person can read or change what is theirs.** Nobody else can through the site, staff included. Owners of the Firebase project can see everything in the console. If staff ever need to open someone's trips, change `firestore.rules`, its tests and the privacy policy together, before it happens.
+**No other traveller can read or change what is someone's.** The team can see who someone is and, if they said yes, their visits. Trips and saved places open for one hour, after a colleague writes down why. The team's part of `firestore.rules` enforces that, and `admin/README.md` lists the roles. Owners of the Firebase project can see everything in the console. Change the rules, their tests and the privacy policy together.
+
+**Counting is a choice.** People are asked when they open an account, and the box is never ticked for them. Switching it off deletes the notes. A yes left on in a browser doesn't carry over to whoever signs in next.
+
+**A paused account** can be read, downloaded and deleted, but takes nothing new. Deleting it and opening it again doesn't lift the pause.
 
 When the terms or the privacy policy change in a way that matters, add an edition to `src/data/legal.ts`. New accounts record it. People who already have an account aren't asked again yet.
 
@@ -82,7 +87,7 @@ The copy in the browser comes first. Screens never wait for the account, and los
 | --- | --- | --- |
 | People signing in | 3,000 a day | And 50,000 a month |
 | Database reads | 50,000 a day | Each check reads three documents and one more per trip. Someone with five trips who triggers four checks uses 32, so about 1,500 such visits a day |
-| Database writes | 20,000 a day | One for each trip or list that changes, a moment after the last edit |
+| Database writes | 20,000 a day | One for each trip or list that changes, a moment after the last edit. One more a day for everyone who comes by, and about four for people who are counted |
 | Storage | 1 GB | A trip takes a few kilobytes |
 | Password reset emails | 150 a day | "Change my password" sends one too |
 | Confirmation emails | 1,000 a day | One for each sign-up with an email address |
