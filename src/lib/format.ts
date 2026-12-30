@@ -8,6 +8,15 @@ export const hours = (h: number) =>
   h < 1 ? `${Math.round(h * 60)} min` : `${String(h).replace(".5", "½").replace(/^0½/, "½")} hr${h === 1 ? "" : "s"}`;
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export const uid = (p = "id") => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+/** A name to use until someone gives theirs: "asha.k@example.com" becomes "Asha". */
+export const nameFrom = (email: string) => {
+  const n =
+    email
+      .split("@")[0]
+      .split(/[._\-+\d]/)
+      .find(Boolean) ?? "Traveller";
+  return n[0].toUpperCase() + n.slice(1);
+};
 export const listOf = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
 
 /** Parse yyyy-mm-dd as a local date so it never shifts across time zones. */

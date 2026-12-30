@@ -1,0 +1,10 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "trips", "fieldPath": "days", "indexes": [] },
+    { "collectionGroup": "trips", "fieldPath": "notes", "indexes": [] },
+    { "collectionGroup": "trips", "fieldPath": "packed", "indexes": [] },
+    { "collectionGroup": "shelf", "fieldPath": "items", "indexes": [] },
+    { "collectionGroup": "shelf", "fieldPath": "outings", "indexes": [] }
+  ]
+}
