@@ -1,8 +1,9 @@
 "use client";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { DEFAULT_CITY } from "@/data/cities";
+import { DEFAULTS, FIRST_COLLECTIONS } from "@/data/defaults";
 import { uid } from "@/lib/format";
+import { printAll, takeApart, type Library, type Seen } from "@/lib/library";
 import type {
   BookingDraft,
   ChatMessage,
@@ -17,9 +18,56 @@ import type {
   User,
 } from "@/types";
 
+/** The account this browser holds a copy of, and what the two last agreed on. */
+export interface AccountLink {
+  id: string;
+  since: string;
+  seen: Seen;
+}
+export interface SyncStatus {
+  /** The account has been read since this page was opened, so an empty list really is empty. */
+  ready: boolean;
+  /**
+   * - saving: changes are on their way.
+   * - offline, busy: they are waiting here, and will be tried again.
+   * - refused: the account wouldn't take some of them.
+   * - closed: the account needs setting up again before it can hold anything.
+   */
+  state: "opening" | "saved" | "saving" | "offline" | "busy" | "refused" | "closed";
+  /** Changes that haven't reached the account yet. */
+  waiting: number;
+  /** Trips saved by a newer version of the app, which this one can't show. */
+  unread: number;
+}
+
+/** Everything that belongs to whoever is using the browser. The rest belongs to the device. */
+const OWN = [
+  "user",
+  "account",
+  "prefs",
+  "privacy",
+  "notifications",
+  "saved",
+  "collections",
+  "trips",
+  "activeTripId",
+  "chat",
+  "history",
+  "outings",
+  "quotes",
+  "bookings",
+  "aside",
+] as const;
+type Own = Pick<AvaraState, (typeof OWN)[number]>;
+
 export interface AvaraState {
   hydrated: boolean;
   user: User | null;
+  /** Set while someone is signed in to a real account. It outlives the session only if changes were still waiting to go up. */
+  account: AccountLink | null;
+  /** What was here before someone signed in and left it out of their account. It comes back when they sign out. */
+  aside: Own | null;
+  sync: SyncStatus;
   prefs: Preferences;
   privacy: PrivacySettings;
   notifications: NotificationSettings;
@@ -55,6 +103,10 @@ export interface AvaraState {
   setNotifications(p: Partial<NotificationSettings>): void;
   setStill(still: boolean): void;
   setUser(u: User | null): void;
+  /** Someone has signed in. `bring` moves what is in this browser into their account. */
+  join(u: User, since: string, bring: boolean): void;
+  /** Take the account's copy out of this browser. `tidy` also takes what was only ever kept here, such as conversations. */
+  leave(tidy: boolean): void;
   keepOuting(o: Outing): void;
   dropOuting(id: string): void;
   addQuote(q: QuoteRequest): void;
@@ -63,34 +115,25 @@ export interface AvaraState {
   dropBooking(id: string): void;
   eraseEverything(): void;
 }
+/** Where all of this is kept in the browser. */
+export const STORAGE = "avara-demo";
+
+/** What an account starts with. */
+export const BLANK: Library = { ...DEFAULTS, trips: [], saved: [], collections: FIRST_COLLECTIONS, outings: [] };
+/** With nothing agreed on yet, an untouched browser and an untouched account count as the same. */
+export const START = printAll(takeApart(BLANK));
+const OPENING: SyncStatus = { ready: false, state: "opening", waiting: 0, unread: 0 };
+
 const initial = {
+  ...BLANK,
   user: null,
-  saved: [],
-  collections: ["Someday", "With friends"],
-  trips: [],
+  account: null,
+  aside: null,
   activeTripId: null,
   chat: [],
   history: [],
-  outings: [],
   quotes: [],
   bookings: [],
-  prefs: {
-    homeCity: DEFAULT_CITY,
-    moods: [],
-    tier: "mid",
-    tripBudget: 0,
-    food: [],
-    dna: { pace: 40, crowd: 35, comfort: 50, planning: 45 },
-    language: "English",
-  } as Preferences,
-  privacy: {
-    personalise: true,
-    shareTripsByLink: false,
-    agencyContact: false,
-    analytics: false,
-    location: false,
-  } as PrivacySettings,
-  notifications: { tripReminders: true, weekendIdeas: false, priceNotes: false, safety: true } as NotificationSettings,
   still: false,
 };
 
@@ -111,11 +154,16 @@ function shelve(s: Pick<AvaraState, "chat" | "history" | "activeTripId">): Conve
     : s.history;
 }
 
+let disk: Storage | undefined;
+/** What this tab last wrote to the browser's storage, or read from it. */
+let latest: string | null = null;
+
 export const useAvara = create<AvaraState>()(
   persist(
     (set, get) => ({
       ...initial,
       hydrated: false,
+      sync: OPENING,
       toasts: [],
       toast(text, action) {
         const id = uid("t");
@@ -185,6 +233,29 @@ export const useAvara = create<AvaraState>()(
       setNotifications: (p) => set((s) => ({ notifications: { ...s.notifications, ...p } })),
       setStill: (still) => set({ still }),
       setUser: (user) => set({ user }),
+      join: (user, since, bring) =>
+        set((s) => {
+          const back = s.account?.id === user.id,
+            // Another person's things never go into this account. They wait here until this person has signed out.
+            apart = !back && (!bring || !!s.account);
+          return {
+            ...(apart && {
+              ...initial,
+              still: s.still,
+              aside: Object.fromEntries(OWN.map((k) => [k, s[k]])) as unknown as Own,
+            }),
+            user,
+            sync: OPENING,
+            account: back && s.account!.since === since ? s.account : { id: user.id, since, seen: START },
+          };
+        }),
+      leave: (tidy) =>
+        set((s) => ({
+          ...initial,
+          still: s.still,
+          sync: OPENING,
+          ...(s.aside ?? (tidy ? {} : { chat: s.chat, history: s.history, quotes: s.quotes, bookings: s.bookings })),
+        })),
       keepOuting: (o) => set((s) => ({ outings: [o, ...s.outings.filter((x) => x.id !== o.id)] })),
       dropOuting: (id) => set((s) => ({ outings: s.outings.filter((x) => x.id !== id) })),
       addQuote: (q) => set((s) => ({ quotes: [q, ...s.quotes] })),
@@ -199,18 +270,68 @@ export const useAvara = create<AvaraState>()(
       eraseEverything: () => set({ ...initial }),
     }),
     {
-      name: "avara-demo",
+      name: STORAGE,
       version: 1,
       skipHydration: true,
-      storage: createJSONStorage(() => localStorage),
-      partialize: ({ hydrated: _h, toasts: _t, ...s }) => {
+      storage: createJSONStorage(() => {
+        // This throws where the browser blocks storage. The app then carries on without keeping anything.
+        const real = (disk = localStorage);
+        return {
+          getItem: (k) => (latest = real.getItem(k)),
+          setItem: (k, v) => real.setItem(k, (latest = v)),
+          removeItem: (k) => real.removeItem(k),
+        };
+      }),
+      partialize: ({ hydrated: _h, toasts: _t, sync: _s, ...s }) => {
         void _h;
         void _t;
+        void _s;
         return Object.fromEntries(
           Object.entries(s).filter(([, v]) => typeof v !== "function"),
         ) as unknown as AvaraState;
       },
-      onRehydrateStorage: () => () => useAvara.setState({ hydrated: true }),
+      // Only the first time. Setting anything writes to storage, and another tab may have written something newer by then.
+      onRehydrateStorage: () => () => {
+        if (!useAvara.getState().hydrated) useAvara.setState({ hydrated: true });
+      },
     },
   ),
 );
+
+/** Read what this browser has kept, once the page is on screen. */
+export function restore() {
+  if (disk) void useAvara.persist.rehydrate();
+  else useAvara.setState({ hydrated: true });
+}
+
+let catching = false;
+/** True while a change comes from another tab, which looks after sending it to the account. */
+export const isCatchingUp = () => catching;
+/** Take in what another tab has saved, so this one never writes an older copy over it. */
+export function catchUp() {
+  if (!disk || disk.getItem(STORAGE) === latest) return;
+  catching = true;
+  try {
+    void useAvara.persist.rehydrate();
+  } finally {
+    catching = false;
+  }
+}
+/** Keep every open tab showing the same thing. Returns a way to stop. */
+export function followTabs() {
+  const other = (e: StorageEvent) => {
+      if (e.key === STORAGE) catchUp();
+    },
+    // A page that was put to sleep, or kept for the back button, hears nothing until it wakes.
+    wake = () => {
+      if (document.visibilityState === "visible") catchUp();
+    };
+  window.addEventListener("storage", other);
+  window.addEventListener("pageshow", wake);
+  document.addEventListener("visibilitychange", wake);
+  return () => {
+    window.removeEventListener("storage", other);
+    window.removeEventListener("pageshow", wake);
+    document.removeEventListener("visibilitychange", wake);
+  };
+}
